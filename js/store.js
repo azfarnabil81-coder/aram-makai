@@ -67,7 +67,7 @@
 
         // ---- Local (Sarawak / Sibu) ----
         { id: 'l1', cuisine: 'local', course: 'Main', name: 'Mee Kolok', price: 9, model: 'noodles', opts: { noodle: '#e8bf55' }, desc: 'Springy dry noodles, char siu, minced meat, sawi.', available: true },
-        { id: 'l2', cuisine: 'local', course: 'Main', name: 'Kampua Mee (Sibu)', price: 8, model: 'noodles', opts: { noodle: '#d4a548', dark: true }, desc: 'Sibu Foochow signature noodles tossed in shallot oil.', available: true },
+        { id: 'l2', cuisine: 'local', course: 'Main', name: 'Kampua Mee (Sibu)', price: 8, model: 'noodles', opts: { style: 'kampua' }, desc: 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.', available: true },
         { id: 'l3', cuisine: 'local', course: 'Main', name: 'Sarawak Laksa', price: 14, model: 'laksa', opts: { broth: '#c9662c' }, desc: 'Rich sambal laksa paste, prawns, omelette strips, lime.', available: true },
         { id: 'l4', cuisine: 'local', course: 'Snack', name: 'Kompia (5 pcs)', price: 6, model: 'kompia', desc: 'Sibu’s Foochow sesame bread, baked in a clay oven.', available: true },
         { id: 'l5', cuisine: 'local', course: 'Main', name: 'Dian Bian Hu', price: 10, model: 'laksa', opts: { broth: '#e8dcbf', plain: true }, desc: 'Foochow rice-flour “pot-side” noodles in seafood broth.', available: true },
@@ -125,6 +125,12 @@
     const st = cache.settings || (cache.settings = {});
     if (!st.adminHash && (st.adminPin == null || String(st.adminPin) === '1234')) {
       st.adminHash = DEFAULT_ADMIN_HASH; delete st.adminPin;
+      try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ }
+    }
+    // older saved menus: Kampua gets its red char siu sauce description
+    const kp = (cache.menu || []).find(m => m.id === 'l2');
+    if (kp && kp.desc === 'Sibu Foochow signature noodles tossed in shallot oil.') {
+      kp.desc = 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.'; kp.opts = { style: 'kampua' };
       try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ }
     }
     return cache;
