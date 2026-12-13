@@ -32,7 +32,8 @@
       }
       list.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), R.seg(130), thick, 4));
     }
-    return mesh(g, R.merge(list), R.mat('noodle' + color, () => R.phys({ color, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.25 })));
+    // low reflections keep the noodle colour rich under the table light
+    return mesh(g, R.merge(list), R.mat('noodle' + color, () => R.std({ color, roughness: 0.5, envMapIntensity: 0.35 })));
   }
   function springOnion(g, n, place) { return inst(g, new T.TorusGeometry(0.0022, 0.0007, 5, 10), R.glossy('#5fa83a', 0.4), n, place, ['#5fa83a', '#8fcf5a', '#e8f2c8']); }
   function shallots(g, n, place) { return inst(g, R.jitter(new T.BoxGeometry(0.004, 0.0008, 0.003, 2, 1, 2), 0.0005, 800, 3), R.std({ roughness: 0.7 }), n, place, ['#a3611f', '#c98a3a', '#7a4214']); }
@@ -46,10 +47,20 @@
 
   /* ---------- Mee Kolok / Kampua ---------- */
   F.noodles = function (g, o) {
-    const dark = !!o.dark || /^#d4/i.test(o.noodle || '');
-    const y = F.bowl(g, 0.105, 0.045, { pattern: true });
-    F.liquid(g, 0.06, y + 0.004, R.glossy(dark ? '#4a250c' : '#b8862e', 0.2));
-    noodleNest(g, y, dark ? '#a8742a' : '#d9a53a', 44, 0.065, 0.04, 0.0013, 0.0035, 7);
+    // Kampua (Sibu): thin noodles tossed in red char siu sauce, served on a plate.
+    // Mee Kolok: springy yellow noodles in the blue-rim kopitiam bowl.
+    const kampua = o.style === 'kampua' || !!o.dark || /^#d4/i.test(o.noodle || '');
+    let y;
+    if (kampua) {
+      y = F.plate(g, 0.13);
+      F.pool(g, 0.068, R.glossy('#5e0f06', 0.12), [0, y, 0], 6, 1.05, 1); // red sauce on the plate
+      noodleNest(g, y, '#8f2412', 30, 0.07, 0.036, 0.0011, 0.003, 7);       // sauce-coated strands
+      noodleNest(g, y + 0.002, '#a8381a', 16, 0.066, 0.035, 0.0011, 0.003, 11); // lighter red-orange strands
+    } else {
+      y = F.bowl(g, 0.105, 0.045, { pattern: true });
+      F.liquid(g, 0.06, y + 0.004, R.glossy('#b8862e', 0.2));
+      noodleNest(g, y, '#b5790f', 44, 0.065, 0.04, 0.0013, 0.0035, 7);
+    }
     const sliceG = R.jitter(R.roundedBox(0.045, 0.0045, 0.026, 0.005, 0.0016), 0.0004, 300, 2);
     const caps = R.mat('charsiuCap', () => R.phys({ map: fitTex('cs', charSiuTex(), 0.045, 0.026), roughness: 0.45, clearcoat: 0.5 }));
     const glaze = R.glossy('#8c1a10', 0.25);
