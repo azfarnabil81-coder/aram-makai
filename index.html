@@ -9,19 +9,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/webp" href="assets/logo.webp">
 </head>
 <body>
   <!-- loader -->
-  <div id="loader"><div class="loader-inner"><div class="loader-flame"></div><p>ARAM MAKAI</p></div></div>
+  <div id="loader"><div class="loader-inner"><img class="loader-logo" src="assets/logo.webp" alt="Aram Makai logo"><div class="loader-flame"></div><p>Lighting the street lamps…</p></div></div>
 
   <canvas id="scene" tabindex="0" aria-label="3D view of the street and restaurant"></canvas>
 
   <header class="topbar">
     <a class="brand" href="index.html">
-      <span class="brand-mark">AM</span>
+      <span class="brand-mark logo" role="img" aria-label="Aram Makai logo"></span>
       <span><span class="brand-name" data-name>Aram Makai</span><span class="brand-sub">Sibu · Sarawak</span></span>
     </a>
     <nav class="topnav">
+      <button class="pill" id="gfxBtn" type="button">Graphics</button>
       <a class="pill" href="#" id="jumpReserve">Reserve a table</a>
       <a class="pill" href="admin.html">Admin</a>
     </nav>
@@ -150,7 +152,16 @@
             new Promise(r => setTimeout(r, 3000))
           ])
         : Promise.resolve();
-      fontsReady.then(() => {
+      // logo for the 3D restaurant sign (skipped when opened as a local file: browsers block it there)
+      const logoReady = new Promise(res => {
+        if (location.protocol === 'file:') return res(null);
+        const img = new Image();
+        img.onload = () => res(img); img.onerror = () => res(null);
+        img.src = 'assets/logo.webp';
+        setTimeout(() => res(null), 3000);
+      });
+      Promise.all([fontsReady, logoReady]).then(([, logo]) => {
+        AM3D.logoImg = logo;
         AMView.init(document.getElementById('scene'), AMStore.load());
         AMView.bootUI();
         setTimeout(() => document.getElementById('loader').classList.add('done'), 400);

@@ -47,13 +47,15 @@
 
   /* ---------- init ---------- */
   V.init = function (canvas, data) {
-    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    Q = AM.R.Q;
+    renderer = new T.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
+    dpr = Math.min(window.devicePixelRatio || 1, Q.maxDpr);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = Q.shadows;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.physicallyCorrectLights = false;
     AM.R.initEnv(renderer); // reflections for plates, glasses, cutlery and sauces
@@ -69,14 +71,16 @@
 
     world.street = AM.buildStreet(scene);
     world.rest = AM.buildRestaurant(scene);
+    // merge the static street + restaurant into one mesh per material (hundreds fewer draw calls)
+    scene.add(AM.R.mergeByMaterial(scene, { skip: o => o.userData.dynamic || o.isLight, remove: true }));
 
     // the one real candle light (moves to the selected table)
     world.candleLight = new T.PointLight(0xffa64a, 0, 2.6, 1.8);
     scene.add(world.candleLight);
     // warm pendant spotlight over the chosen table – casts soft food shadows
     world.spot = new T.SpotLight(0xffd7a3, 0, 6, 0.62, 0.75, 1.2);
-    world.spot.castShadow = true;
-    world.spot.shadow.mapSize.set(2048, 2048);
+    world.spot.castShadow = Q.shadows; // smooth mode relies on the soft contact shadows instead
+    world.spot.shadow.mapSize.set(1024, 1024);
     world.spot.shadow.camera.near = 1; world.spot.shadow.camera.far = 4;
     world.spot.shadow.bias = -0.0002; world.spot.shadow.normalBias = 0.004;
     world.spot.visible = false;
@@ -274,8 +278,27 @@
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function backOut(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
 
+  /* adaptive resolution: if the laptop can't keep ~45 fps, render fewer pixels; raise again when smooth */
+  let Q = null, dpr = 1, fpsT = 0, fpsN = 0, goodRuns = 0, trial = null, floor = 0;
+  function adapt(raw) {
+    if (raw > 0.5) { fpsT = 0; fpsN = 0; return; } // tab was hidden – ignore
+    fpsT += raw; fpsN++;
+    if (fpsT < 1.5) return;
+    const fps = fpsN / fpsT, maxDpr = Math.min(window.devicePixelRatio || 1, Q.maxDpr);
+    fpsT = 0; fpsN = 0;
+    // a lower resolution that did not make frames faster (e.g. battery saver caps at 30) is undone and not tried again
+    if (trial) { if (fps < trial.fps * 1.08) { dpr = trial.dpr; renderer.setPixelRatio(dpr); floor = dpr; } trial = null; V.fps = Math.round(fps); return; }
+    if (fps < 42 && dpr > Math.max(Q.minDpr, floor) + 0.01) { trial = { dpr, fps }; dpr = Math.max(Q.minDpr, floor, dpr - 0.15); renderer.setPixelRatio(dpr); goodRuns = 0; }
+    else if (fps > 57 && dpr < maxDpr - 0.01) { if (++goodRuns >= 3) { dpr = Math.min(maxDpr, dpr + 0.1); renderer.setPixelRatio(dpr); goodRuns = 0; } }
+    else goodRuns = 0;
+    V.fps = Math.round(fps);
+  }
+  V.stats = () => ({ tier: Q.tier, dpr: +dpr.toFixed(2), fps: V.fps, cpuMs: +(V.cpuMs || 0).toFixed(1), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries });
+  V.quality = () => Q;
+
   function loop() {
-    const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+    const raw = clock.getDelta(), dt = Math.min(raw, 0.05), time = clock.elapsedTime;
+    adapt(raw);
 
     if (mode === 'story' || mode === 'picking') {
       progress += (target - progress) * (1 - Math.exp(-dt * 3.2));
@@ -305,15 +328,16 @@
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov += (fov - camera.fov) * 0.15; camera.updateProjectionMatrix(); }
 
     animateWorld(dt, time);
+    const r0 = performance.now();
     renderer.render(scene, camera);
+    V.cpuMs = (V.cpuMs || 0) * 0.95 + (performance.now() - r0) * 0.05; // CPU time spent submitting the frame
   }
 
   function animateWorld(dt, time) {
-    if (world.street) world.street.lamps.forEach(l => {
-      const f = 1 + Math.sin(time * 2.1 + l.phase) * 0.03 + Math.sin(time * 13 + l.phase) * 0.015;
-      if (l.light) l.light.intensity = 2.4 * f;
-      l.glow.material.opacity = 0.85 * f;
-    });
+    if (world.street) {
+      world.street.lamps.forEach(l => { l.glow.material.opacity = 0.85 * (1 + Math.sin(time * 2.1 + l.phase) * 0.03 + Math.sin(time * 13 + l.phase) * 0.015); });
+      AM.updateStreetLights(world.street, camera.position, time);
+    }
     if (world.rest) world.rest.facade.lanterns.forEach((g, i) => { g.rotation.z = Math.sin(time * 0.9 + i) * 0.05; g.rotation.x = Math.sin(time * 0.7 + i * 2) * 0.03; });
     if (tables) tables.items.forEach((it, i) => {
       const fl = it.candle.userData.flame;

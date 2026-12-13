@@ -36,6 +36,9 @@ body.picking #scene { cursor: default; }
 }
 #loader.done { opacity: 0; visibility: hidden; }
 .loader-inner { text-align: center; }
+.loader-logo { width: 190px; height: 190px; border-radius: 28px; display: block; margin: 0 auto 26px; object-fit: cover; box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(242, 180, 92, .3); }
+.loader-inner p { font-size: 15px !important; letter-spacing: .12em !important; }
+#gfxBtn { cursor: pointer; }
 .loader-flame {
   width: 14px; height: 26px; margin: 0 auto 18px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
   background: radial-gradient(circle at 50% 70%, #fff6d0, #ffb347 45%, #e0673a 80%);
@@ -55,6 +58,14 @@ body.picking #scene { cursor: default; }
 .brand-mark {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center;
   font-family: var(--serif); font-weight: 700; color: var(--gold); font-size: 15px;
+}
+/* round badge showing just the bowl-and-leaf emblem from the logo image */
+.brand-mark.logo {
+  --s: 42px; width: var(--s); height: var(--s); flex: none; border: 1px solid rgba(242, 180, 92, .55);
+  background: #f4f4ec url(../assets/logo.webp) no-repeat;
+  background-size: calc(var(--s) * 3.413) auto;
+  background-position: calc(var(--s) * -1.223) calc(var(--s) * -0.95);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .4);
 }
 .brand-name { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: .06em; }
 .brand-sub { display: block; font-size: 10px; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); }
