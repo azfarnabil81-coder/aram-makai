@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aram Makai · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+  <!-- PIN login -->
+  <section class="login" id="login">
+    <div class="panel">
+      <span class="brand-mark" style="margin:0 auto">AM</span>
+      <h1>Admin</h1>
+      <p class="sub">Aram Makai · restaurant manager</p>
+      <form id="loginForm">
+        <input type="password" id="pin" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="current-password" aria-label="Admin PIN">
+        <div class="err" id="loginErr"></div>
+        <button class="btn gold" type="submit">Enter</button>
+      </form>
+      <p class="hint">Demo PIN: <b>1234</b> (change it in Settings).<br>This demo keeps data in this browser only – connect a real server/database before going live.</p>
+      <p class="hint"><a href="index.html">← Back to the restaurant</a></p>
+    </div>
+  </section>
+
+  <!-- dashboard shell -->
+  <div class="shell hidden" id="shell">
+    <aside class="side">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">AM</span>
+        <span><span class="brand-name">Aram Makai</span><span class="brand-sub">Admin</span></span>
+      </a>
+      <nav id="nav">
+        <button data-page="dash" class="on"><span class="ic">◎</span>Dashboard</button>
+        <button data-page="res"><span class="ic">☰</span>Reservations</button>
+        <button data-page="tables"><span class="ic">▦</span>Tables &amp; seats</button>
+        <button data-page="menu"><span class="ic">✦</span>Menu</button>
+        <button data-page="sets"><span class="ic">◇</span>Sets A–D</button>
+        <button data-page="settings"><span class="ic">⚙</span>Settings</button>
+      </nav>
+      <div class="foot">
+        <a class="btn" href="index.html" target="_blank" rel="noopener">Open customer site ↗</a>
+        <button class="btn" id="logout">Log out</button>
+      </div>
+    </aside>
+    <main class="main" id="page"></main>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/admin-pages.js"></script>
+</body>
+</html>
