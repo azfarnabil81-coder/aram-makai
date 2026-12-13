@@ -244,7 +244,7 @@
           <label class="fld full">Time slots (comma separated, 24h)<input id="sslots" value="${esc((s.timeSlots || []).join(', '))}"></label>
           <label class="fld">Service charge %<input id="ssvc" type="number" min="0" max="30" value="${s.serviceCharge}"></label>
           <label class="fld">SST %<input id="ssst" type="number" min="0" max="20" value="${s.sst}"></label>
-          <label class="fld">Admin PIN<input id="spin" type="password" maxlength="8" value="${esc(s.adminPin)}"></label>
+          <label class="fld">New admin password<input id="spin" type="password" maxlength="40" placeholder="Leave blank to keep" autocomplete="new-password"></label>
         </div>
         <div class="toolbar" style="margin-top:14px"><button class="btn gold" id="ssave">Save settings</button></div>
       </div>
@@ -253,17 +253,18 @@
         <p class="sub">Everything is stored in this browser (localStorage). Export a backup, or reset to the demo data.</p>
         <div class="toolbar"><button class="btn" id="sexport">Export backup (.json)</button><button class="btn danger" id="sreset">Reset demo data</button></div>
       </div>`;
-    $('#ssave').addEventListener('click', () => {
+    $('#ssave').addEventListener('click', async () => {
       const slots = $('#sslots').value.split(',').map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, '0'));
       if (!slots.length) { A.toast('Add at least one time slot, like 19:00'); return; }
-      const pin = $('#spin').value.trim();
-      if (pin.length < 4) { A.toast('PIN must be at least 4 characters'); return; }
+      const pw = $('#spin').value;
+      if (pw && pw.length < 6) { A.toast('Password must be at least 6 characters'); return; }
       Object.assign(s, {
         name: $('#sname').value.trim() || s.name, phone: $('#sphone').value.trim(), address: $('#saddr').value.trim(),
         openHours: $('#shours').value.trim(), tagline: $('#stag').value.trim(), timeSlots: slots,
-        serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0), adminPin: pin
+        serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0)
       });
-      A.save('Settings saved');
+      if (pw) { s.adminHash = await S.hashPassword(pw); delete s.adminPin; $('#spin').value = ''; }
+      A.save(pw ? 'Settings and new password saved' : 'Settings saved');
     });
     $('#sexport').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(A.data(), null, 2)], { type: 'application/json' });

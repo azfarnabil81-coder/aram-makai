@@ -12,7 +12,7 @@ Plain HTML + CSS + JavaScript with [Three.js](https://threejs.org) (loaded from 
   (Mee Kolok, Sarawak Laksa, Kompia, Manok Pansoh, Midin, Umai, Kek Lapis, Teh C Peng Special…)
   and Sets A–D in both Western and Local versions.
 - **Checkout** – customer details, order summary with service charge and SST, booking code.
-- **Admin** (`admin.html`, demo PIN **1234**) – dashboard, reservations, drag-and-drop floor plan
+- **Admin** (`admin.html`, password protected) – dashboard, reservations, drag-and-drop floor plan
   for tables & seats, menu editor, Sets A–D editor and settings.
 
 ## Graphics (smooth on laptops)

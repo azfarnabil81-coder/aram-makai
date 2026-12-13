@@ -24,10 +24,12 @@
 
   /* ---------- login ---------- */
   function showApp() { $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden'); go(A.current); }
-  $('#loginForm').addEventListener('submit', e => {
+  $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    if ($('#pin').value === String(S.load().settings.adminPin)) { sessionStorage.setItem('amAdmin', '1'); showApp(); }
-    else { $('#loginErr').textContent = 'Wrong PIN.'; $('#pin').value = ''; }
+    const st = S.load().settings, pw = $('#pin').value;
+    const ok = st.adminHash ? (await S.hashPassword(pw)) === st.adminHash : pw === String(st.adminPin);
+    if (ok) { sessionStorage.setItem('amAdmin', '1'); showApp(); }
+    else { $('#loginErr').textContent = 'Wrong password.'; $('#pin').value = ''; }
   });
   $('#logout').addEventListener('click', () => { sessionStorage.removeItem('amAdmin'); location.reload(); });
 
