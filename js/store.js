@@ -5,6 +5,7 @@
    ========================================================= */
 (function () {
   const KEY = 'aramMakai.data.v1';
+  const DEFAULT_ADMIN_HASH = '0519ce27e47fd13fad1e1e15e17352143bec1875cf47e6d6477a1f0210f16f04';
 
   function today(offsetDays) {
     const d = new Date();
@@ -27,7 +28,7 @@
         deposit: 20,
         serviceCharge: 10,
         sst: 6,
-        adminPin: '1234'
+        adminHash: DEFAULT_ADMIN_HASH // the password itself is never stored, only its salted SHA-256
       },
 
       /* x / z are metres from the centre of the dining room
@@ -120,7 +121,49 @@
       cache = defaults();
       persist();
     }
+    // browsers that still have the old demo PIN get the new admin password
+    const st = cache.settings || (cache.settings = {});
+    if (!st.adminHash && (st.adminPin == null || String(st.adminPin) === '1234')) {
+      st.adminHash = DEFAULT_ADMIN_HASH; delete st.adminPin;
+      try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ }
+    }
     return cache;
+  }
+
+  /* ---------- admin password (salted SHA-256) ---------- */
+  function sha256(text) { // small pure-JS version, used when crypto.subtle is unavailable (e.g. opened as a file)
+    const rr = (v, n) => (v >>> n) | (v << (32 - n)), K = [], H = [];
+    for (let c = 2, p = 0; p < 64; c++) {
+      let prime = true; for (let d = 2; d * d <= c; d++) if (c % d === 0) { prime = false; break; }
+      if (prime) { if (p < 8) H[p] = (Math.pow(c, 1 / 2) * 4294967296) | 0; K[p++] = (Math.pow(c, 1 / 3) * 4294967296) | 0; }
+    }
+    const bytes = unescape(encodeURIComponent(text)), n = bytes.length;
+    const words = new Array(((n + 8) >> 6 << 4) + 16).fill(0);
+    for (let i = 0; i < n; i++) words[i >> 2] |= bytes.charCodeAt(i) << ((3 - i % 4) * 8);
+    words[n >> 2] |= 0x80 << ((3 - n % 4) * 8);
+    words[words.length - 1] = n * 8;
+    for (let j = 0; j < words.length; j += 16) {
+      const w = words.slice(j, j + 16), old = H.slice(0);
+      for (let i = 0; i < 64; i++) {
+        if (i >= 16) { const a15 = w[i - 15], a2 = w[i - 2]; w[i] = (w[i - 16] + (rr(a15, 7) ^ rr(a15, 18) ^ (a15 >>> 3)) + w[i - 7] + (rr(a2, 17) ^ rr(a2, 19) ^ (a2 >>> 10))) | 0; }
+        const a = H[0], e = H[4];
+        const t1 = H[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & H[5]) ^ (~e & H[6])) + K[i] + w[i];
+        const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+        H.unshift((t1 + t2) | 0); H[4] = (H[4] + t1) | 0; H.pop();
+      }
+      for (let i = 0; i < 8; i++) H[i] = (H[i] + old[i]) | 0;
+    }
+    return H.map(h => ('00000000' + (h >>> 0).toString(16)).slice(-8)).join('');
+  }
+  async function hashPassword(pw) {
+    const text = 'aram-makai:' + pw;
+    try {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) { /* fall back below */ }
+    return sha256(text);
   }
 
   function persist() {
@@ -180,5 +223,5 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { load, save, reset, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin };
+  window.AMStore = { load, save, reset, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, hashPassword, _sha256: sha256 };
 })();

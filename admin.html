@@ -7,24 +7,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/admin.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/admin.css?v=4">
   <link rel="icon" type="image/webp" href="assets/logo.webp">
 </head>
 <body class="admin">
 
-  <!-- PIN login -->
+  <!-- admin login -->
   <section class="login" id="login">
     <div class="panel">
       <img class="login-logo" src="assets/logo.webp" alt="Aram Makai logo">
       <h1>Admin</h1>
       <p class="sub">Aram Makai · restaurant manager</p>
       <form id="loginForm">
-        <input type="password" id="pin" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="current-password" aria-label="Admin PIN">
+        <input type="password" id="pin" maxlength="40" placeholder="Password" autocomplete="current-password" aria-label="Admin password">
         <div class="err" id="loginErr"></div>
         <button class="btn gold" type="submit">Enter</button>
       </form>
-      <p class="hint">Demo PIN: <b>1234</b> (change it in Settings).<br>This demo keeps data in this browser only – connect a real server/database before going live.</p>
       <p class="hint"><a href="index.html">Back to the restaurant</a></p>
     </div>
   </section>
@@ -54,8 +53,8 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="js/store.js?v=3"></script>
-  <script src="js/admin.js?v=3"></script>
-  <script src="js/admin-pages.js?v=3"></script>
+  <script src="js/store.js?v=4"></script>
+  <script src="js/admin.js?v=4"></script>
+  <script src="js/admin-pages.js?v=4"></script>
 </body>
 </html>
