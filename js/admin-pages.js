@@ -135,7 +135,7 @@
         <div class="panel card"><div class="rowlist">${groups.map(g => {
           const its = items.filter(i => i.course === g); if (!its.length) return '';
           return `<div class="group-title">${esc(g)}</div>` + its.map(i => `<div class="rowitem ${i.id === selItem ? 'sel' : ''} ${i.available === false ? 'off' : ''}" data-id="${i.id}">
-            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small></span><span class="p">${S.money(i.price)}</span><span>›</span></div>`).join('');
+            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small></span><span class="p">${S.money(i.price)}</span></div>`).join('');
         }).join('') || '<p class="empty">No dishes yet.</p>'}</div></div>
         <div class="panel card" id="itemForm"></div>
       </div>`;

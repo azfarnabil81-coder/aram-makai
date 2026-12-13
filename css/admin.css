@@ -101,7 +101,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* menu / sets */
 .menu-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
 .rowlist { display: flex; flex-direction: column; gap: 6px; }
-.rowitem { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid transparent; cursor: pointer; }
+.rowitem { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid transparent; cursor: pointer; }
 .rowitem:hover { border-color: rgba(242, 180, 92, .3); }
 .rowitem.sel { border-color: var(--gold); background: rgba(242, 180, 92, .08); }
 .rowitem.off { opacity: .5; }

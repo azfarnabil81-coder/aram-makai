@@ -57,7 +57,7 @@
     const pending = d.reservations.filter(r => r.status === 'pending').length;
     el.innerHTML = `
       <div class="page-head"><div><h1>Good evening</h1><p>${A.fmtDate(today)} · ${esc(d.settings.openHours)}</p></div>
-        <div class="toolbar"><button class="btn" onclick="AMAdmin.go('res')">All reservations →</button></div></div>
+        <div class="toolbar"><button class="btn" onclick="AMAdmin.go('res')">All reservations</button></div></div>
       <div class="stats">
         <div class="panel stat"><small>Bookings today</small><b>${todays.length}</b></div>
         <div class="panel stat"><small>Guests today</small><b>${guests}</b></div>
