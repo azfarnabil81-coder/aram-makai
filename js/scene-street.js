@@ -10,13 +10,17 @@
   /* ---------- small helpers ---------- */
   function rng(seed) { let s = seed || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-  function canvasTex(w, h, draw, srgb) {
+  // drawn at logical size w x h, stored at most at the quality texture cap (or maxSize)
+  function canvasTex(w, h, draw, srgb, maxSize) {
+    const Q = AM.R && AM.R.Q;
+    const s = Math.min(1, (maxSize || (Q ? Q.texCap : 1024)) / Math.max(w, h));
     const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
+    c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s));
+    const g = c.getContext('2d'); g.scale(c.width / w, c.height / h);
+    draw(g, w, h);
     const t = new T.CanvasTexture(c);
     if (srgb !== false) t.encoding = T.sRGBEncoding;
-    t.anisotropy = 8;
+    t.anisotropy = Q ? Q.aniso : 4;
     return t;
   }
 
@@ -182,15 +186,9 @@
       g.position.set(x, 0, z);
       scene.add(g);
 
-      let light = null; // only the main street lamps get a real light (performance)
-      if (z > -10) {
-        light = new T.PointLight(0xffb565, 2.4, 17, 1.6);
-        light.position.set(x - side * 1.5, 6.1, z);
-        scene.add(light);
-      }
-
       const pool = lightPool(0xffa850, 5.5, 0.32); pool.position.set(x - side * 1.6, 0.17, z); scene.add(pool);
-      lamps.push({ glow, glow2, light, phase: Math.random() * 10 });
+      // real light comes from a small shared pool that follows the camera (see updateStreetLights)
+      lamps.push({ glow, glow2, lit: z > -10, pos: new T.Vector3(x - side * 1.5, 6.1, z), phase: Math.random() * 10 });
     });
     return lamps;
   }
@@ -200,7 +198,7 @@
   const SHOP_NAMES = ['KEDAI KOPI', 'HOCK HIN', 'KOMPIA', 'FOOCHOW', 'RAJANG', 'TAILOR', 'BAKERY', 'GOLDSMITH', 'KAMPUA', 'DOBI'];
 
   function facadeTextures(wu, hu, seed) {
-    const S = 40, W = Math.round(wu * S), H = Math.round(hu * S);
+    const S = AM.R && AM.R.Q.low ? 18 : 28, W = Math.round(wu * S), H = Math.round(hu * S); // pixels per metre
     const r = rng(seed);
     const wall = WALLS[Math.floor(r() * WALLS.length)];
     const lit = []; // rectangles that glow
@@ -341,6 +339,21 @@
     const lamps = buildLamps(scene);
     buildBuildings(scene);
     buildStringLights(scene);
-    return { lamps, stars: sky.stars };
+    // 3 point lights shared by the lamps nearest the camera (instead of one per lamp)
+    const lights = [0, 1, 2].map(() => { const l = new T.PointLight(0xffb565, 0, 17, 1.6); scene.add(l); return l; });
+    return { lamps, lights, stars: sky.stars };
+  };
+
+  AM.updateStreetLights = function (street, cam, time) {
+    const near = street.lamps.filter(l => l.lit).map(l => ({ l, d: l.pos.distanceTo(cam) })).sort((a, b) => a.d - b.d);
+    const cut = near[street.lights.length] ? near[street.lights.length].d : Infinity;
+    street.lights.forEach((light, k) => {
+      const e = near[k];
+      if (!e) { light.intensity = 0; return; }
+      light.position.copy(e.l.pos);
+      const fade = Math.max(0, Math.min(1, (cut - e.d) / 3)); // fades out before a light hops to another lamp
+      const flick = 1 + Math.sin(time * 2.1 + e.l.phase) * 0.03 + Math.sin(time * 13 + e.l.phase) * 0.015;
+      light.intensity = 2.4 * flick * fade;
+    });
   };
 })();

@@ -11,19 +11,32 @@
   let M = null, G = null;
   const keep = geo => { geo.userData.keep = true; return geo; }; // shared: never disposed
 
+  // merge every plain mesh inside `src` into one mesh per material, in src's own space
+  // (a table with 4 chairs and 4 place settings goes from ~50 draw calls to ~15)
+  const mergeByMaterial = src => R.mergeByMaterial(src);
+  // merge meshes but keep glow sprites (moved into the merged group at their world position)
+  function mergeKeepSprites(src) {
+    const out = R.mergeByMaterial(src), sprites = [];
+    src.updateMatrixWorld(true);
+    src.traverse(o => { if (o.isSprite) sprites.push(o); });
+    sprites.forEach(sp => { const p = sp.getWorldPosition(new T.Vector3()); out.add(sp); sp.position.copy(p); });
+    return out;
+  }
+
   function mats() {
     if (M) return M;
     const wood = R.woodTex('#7a4a28', 'table'), dark = R.woodTex('#4a2a16', 'dark');
     const white = R.fabricTex('#ffffff', 'white');
     white.repeat.set(10, 10);
-    const runnerTex = new T.CanvasTexture(R.canvas(128, 1024, (g, w, h) => AM.puaKumbu(g, w, h)));
-    runnerTex.encoding = T.sRGBEncoding; runnerTex.anisotropy = 8;
+    const runnerTex = new T.CanvasTexture(R.scaledCanvas(128, 1024, (g, w, h) => AM.puaKumbu(g, w, h), R.Q.low ? 256 : 512));
+    runnerTex.encoding = T.sRGBEncoding; runnerTex.anisotropy = R.Q.aniso;
+    // large surfaces use the cheaper standard material (fabric weave texture keeps them realistic)
     M = {
       wood: R.std({ map: wood, bumpMap: wood, bumpScale: 0.015, roughness: 0.38, envMapIntensity: 0.6 }),
-      darkWood: R.std({ map: dark, bumpMap: dark, bumpScale: 0.015, roughness: 0.45, envMapIntensity: 0.6 }),
-      cloth: R.phys({ color: '#f3ecdf', map: white, roughness: 0.92, sheen: 1, sheenColor: '#ffffff', sheenRoughness: 0.45, side: T.DoubleSide, envMapIntensity: 0.35 }),
-      cushion: R.phys({ color: '#8f2419', map: white, roughness: 0.9, sheen: 1, sheenColor: '#ff9c80', sheenRoughness: 0.4, envMapIntensity: 0.3 }),
-      napkin: R.phys({ color: '#7a1c15', map: white, roughness: 0.9, sheen: 0.8, sheenColor: '#ff8a6a', sheenRoughness: 0.5, envMapIntensity: 0.3 }),
+      darkWood: R.std({ map: dark, roughness: 0.45, envMapIntensity: 0.6 }),
+      cloth: R.std({ color: '#f3ecdf', map: white, roughness: 0.9, side: T.DoubleSide, envMapIntensity: 0.35 }),
+      cushion: R.std({ color: '#8f2419', map: white, roughness: 0.88, envMapIntensity: 0.3 }),
+      napkin: R.std({ color: '#7a1c15', map: white, roughness: 0.88, envMapIntensity: 0.3 }),
       rattan: R.std({ map: R.rattanTex(), alphaTest: 0.5, side: T.DoubleSide, roughness: 0.55, envMapIntensity: 0.5 }),
       rattanSolid: R.std({ map: R.rattanTex(true), roughness: 0.6, envMapIntensity: 0.4 }),
       runner: R.std({ map: runnerTex, roughness: 0.95, side: T.DoubleSide, envMapIntensity: 0.2 }),
@@ -42,21 +55,21 @@
     G = {};
     // ---- rattan bistro chair (faces -z, back at +z) ----
     const sh = 0.45, wood = [];
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => wood.push(R.place(new T.CylinderGeometry(0.017, 0.012, sh, 12), [sx * 0.185, sh / 2, sz * 0.175], [-sz * 0.05, 0, sx * 0.05])));
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => wood.push(R.place(new T.CylinderGeometry(0.017, 0.012, sh, R.seg(12)), [sx * 0.185, sh / 2, sz * 0.175], [-sz * 0.05, 0, sx * 0.05])));
     wood.push(R.place(R.roundedBox(0.44, 0.03, 0.42, 0.07, 0.009), [0, sh - 0.012, 0]));
     [-1, 1].forEach(s => wood.push(R.place(new T.CylinderGeometry(0.008, 0.008, 0.36, 8), [s * 0.193, 0.16, 0], [Math.PI / 2, 0, 0])));
     [-1, 1].forEach(s => wood.push(R.place(new T.CylinderGeometry(0.008, 0.008, 0.38, 8), [0, 0.2, s * 0.18], [0, 0, Math.PI / 2])));
     [-1, 1].forEach(sx => {
       const c = new T.QuadraticBezierCurve3(new T.Vector3(sx * 0.185, sh - 0.01, 0.175), new T.Vector3(sx * 0.19, 0.7, 0.19), new T.Vector3(sx * 0.18, 0.93, 0.245));
-      wood.push(new T.TubeGeometry(c, 14, 0.015, 10, false));
+      wood.push(new T.TubeGeometry(c, R.seg(14), 0.015, R.seg(10), false));
     });
-    wood.push(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.2, 0.91, 0.24), new T.Vector3(0, 0.945, 0.272), new T.Vector3(0.2, 0.91, 0.24)]), 24, 0.02, 10, false));
-    wood.push(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.19, 0.6, 0.2), new T.Vector3(0, 0.62, 0.226), new T.Vector3(0.19, 0.6, 0.2)]), 20, 0.011, 8, false));
+    wood.push(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.2, 0.91, 0.24), new T.Vector3(0, 0.945, 0.272), new T.Vector3(0.2, 0.91, 0.24)]), R.seg(24), 0.02, R.seg(10), false));
+    wood.push(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.19, 0.6, 0.2), new T.Vector3(0, 0.62, 0.226), new T.Vector3(0.19, 0.6, 0.2)]), R.seg(20), 0.011, R.seg(8), false));
     G.chairWood = R.merge(wood);
     const cush = R.roundedBox(0.4, 0.055, 0.38, 0.05, 0.024);
     R.displace(cush, 0.003, 25, 4, (x, y) => (y > 0.03 ? 1 : 0.2));
     G.cushion = R.place(cush, [0, sh + 0.004, 0]);
-    const panel = new T.PlaneGeometry(0.36, 0.29, 18, 6), pp = panel.attributes.position;
+    const panel = new T.PlaneGeometry(0.36, 0.29, R.seg(18), 4), pp = panel.attributes.position;
     for (let i = 0; i < pp.count; i++) {
       const x = pp.getX(i), Y = 0.61 + pp.getY(i) + 0.145;
       pp.setXYZ(i, x, Y, 0.203 + (Y - 0.61) * 0.14 + 0.026 * (1 - (x / 0.19) * (x / 0.19)));
@@ -65,9 +78,9 @@
     G.chairPanel = panel;
 
     // ---- place setting ----
-    G.charger = R.lathe([[0, 0], [0.152, 0], [0.16, 0.004], [0.163, 0.009], [0.156, 0.011], [0.14, 0.008], [0, 0.008]], 64);
-    G.plate = R.lathe([[0, 0.004], [0.06, 0.004], [0.064, 0], [0.07, 0.002], [0.09, 0.008], [0.118, 0.016], [0.134, 0.021], [0.134, 0.024], [0.118, 0.02], [0.088, 0.012], [0.066, 0.011], [0, 0.011]], 64);
-    G.rim = new T.TorusGeometry(0.1325, 0.0011, 6, 72); G.rim.rotateX(Math.PI / 2);
+    G.charger = R.lathe([[0, 0], [0.152, 0], [0.16, 0.004], [0.163, 0.009], [0.156, 0.011], [0.14, 0.008], [0, 0.008]], R.seg(64));
+    G.plate = R.lathe([[0, 0.004], [0.06, 0.004], [0.064, 0], [0.07, 0.002], [0.09, 0.008], [0.118, 0.016], [0.134, 0.021], [0.134, 0.024], [0.118, 0.02], [0.088, 0.012], [0.066, 0.011], [0, 0.011]], R.seg(64));
+    G.rim = new T.TorusGeometry(0.1325, 0.0011, 4, R.seg(72)); G.rim.rotateX(Math.PI / 2);
     const fork = new T.Shape();
     [[-0.0065, 0], [0.0065, 0], [0.0045, 0.12], [0.003, 0.135], [0.011, 0.152], [0.011, 0.205], [0.0067, 0.205], [0.0067, 0.17], [0.0051, 0.17], [0.0051, 0.205], [0.0008, 0.205], [0.0008, 0.17], [-0.0008, 0.17], [-0.0008, 0.205], [-0.0051, 0.205], [-0.0051, 0.17], [-0.0067, 0.17], [-0.0067, 0.205], [-0.011, 0.205], [-0.011, 0.152], [-0.003, 0.135], [-0.0045, 0.12]]
       .forEach((p, i) => i ? fork.lineTo(p[0], p[1]) : fork.moveTo(p[0], p[1]));
@@ -78,20 +91,20 @@
     knife.quadraticCurveTo(0.007, 0.222, 0.001, 0.226); knife.quadraticCurveTo(-0.008, 0.2, -0.008, 0.16); knife.lineTo(-0.006, 0.1);
     G.knife = new T.ExtrudeGeometry(knife, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0005, bevelSegments: 2 });
     G.knife.rotateX(-Math.PI / 2); G.knife.translate(0, 0.0012, 0.11);
-    G.glass = R.lathe([[0, 0], [0.034, 0], [0.035, 0.002], [0.006, 0.006], [0.0038, 0.012], [0.0038, 0.072], [0.01, 0.082], [0.031, 0.1], [0.037, 0.13], [0.033, 0.172], [0.0315, 0.172], [0.0355, 0.13], [0.0295, 0.1], [0.009, 0.084], [0, 0.083]], 40);
+    G.glass = R.lathe([[0, 0], [0.034, 0], [0.035, 0.002], [0.006, 0.006], [0.0038, 0.012], [0.0038, 0.072], [0.01, 0.082], [0.031, 0.1], [0.037, 0.13], [0.033, 0.172], [0.0315, 0.172], [0.0355, 0.13], [0.0295, 0.1], [0.009, 0.084], [0, 0.083]], R.seg(40));
     const nap = R.roundedBox(0.1, 0.013, 0.19, 0.012, 0.006);
     G.napkin = R.jitter(nap, 0.0012, 60, 2);
 
     // ---- hurricane candle ----
-    G.candleBase = R.lathe([[0, 0], [0.068, 0], [0.074, 0.005], [0.07, 0.012], [0.064, 0.009], [0, 0.009]], 48);
-    G.hurricane = R.lathe([[0.048, 0.01], [0.054, 0.04], [0.058, 0.1], [0.052, 0.175], [0.0505, 0.175], [0.0565, 0.1], [0.0525, 0.04], [0.0465, 0.012]], 48);
-    G.pillar = R.lathe([[0, 0.009], [0.032, 0.009], [0.0325, 0.06], [0.032, 0.083], [0.029, 0.088], [0.025, 0.085], [0.012, 0.081], [0, 0.08]], 40);
+    G.candleBase = R.lathe([[0, 0], [0.068, 0], [0.074, 0.005], [0.07, 0.012], [0.064, 0.009], [0, 0.009]], R.seg(48));
+    G.hurricane = R.lathe([[0.048, 0.01], [0.054, 0.04], [0.058, 0.1], [0.052, 0.175], [0.0505, 0.175], [0.0565, 0.1], [0.0525, 0.04], [0.0465, 0.012]], R.seg(48));
+    G.pillar = R.lathe([[0, 0.009], [0.032, 0.009], [0.0325, 0.06], [0.032, 0.083], [0.029, 0.088], [0.025, 0.085], [0.012, 0.081], [0, 0.08]], R.seg(40));
     G.drips = R.merge([0.6, 2.4, 4.4].map((a, i) => R.place(new T.CapsuleGeometry(0.0035, 0.012 + i * 0.006, 3, 8), [Math.cos(a) * 0.032, 0.075 - i * 0.004, Math.sin(a) * 0.032])));
     G.flame = R.lathe([[0, 0], [0.0045, 0.004], [0.0062, 0.011], [0.0055, 0.02], [0.003, 0.03], [0, 0.04]], 20);
     G.flameCore = R.lathe([[0, 0], [0.0022, 0.003], [0.0026, 0.008], [0.0015, 0.014], [0, 0.019]], 14);
 
     // ---- rattan pendant shade ----
-    G.shade = R.lathe([[0.025, 0], [0.09, -0.02], [0.18, -0.08], [0.24, -0.18], [0.26, -0.25], [0.262, -0.27]], 48);
+    G.shade = R.lathe([[0.025, 0], [0.09, -0.02], [0.18, -0.08], [0.24, -0.18], [0.26, -0.25], [0.262, -0.27]], R.seg(48));
     Object.values(G).forEach(keep);
     return G;
   }
@@ -111,8 +124,8 @@
 
   function candle() {
     const m = mats(), g = geos();
-    const c = new T.Group();
-    const add = (geo, mat, cast) => { const o = new T.Mesh(geo, mat); o.castShadow = !!cast; c.add(o); return o; };
+    const c = new T.Group(), st = new T.Group(); // st = static parts, merged below
+    const add = (geo, mat, cast) => { const o = new T.Mesh(geo, mat); o.castShadow = !!cast; st.add(o); return o; };
     add(g.candleBase, m.brass, true);
     add(g.pillar, m.wax, true); add(g.drips, m.wax);
     const wick = add(new T.CylinderGeometry(0.0011, 0.0011, 0.014, 6), m.wick); wick.position.y = 0.088; wick.rotation.z = 0.12;
@@ -122,7 +135,8 @@
     const fc = new T.Mesh(g.flameCore, new T.MeshBasicMaterial({ color: 0xfff8e0, transparent: true, opacity: 0.9, depthWrite: false })); fc.position.y = 0.004; flame.add(fc);
     const glow = AM.glowSprite(0xffa040, 0.26, 0.6); glow.position.y = 0.014; flame.add(glow);
     c.add(flame);
-    const sh = R.contactShadow(0.2, 0.2, 0.35); sh.position.y = 0.001; c.add(sh);
+    const sh = R.contactShadow(0.2, 0.2, 0.35); sh.position.y = 0.001; st.add(sh);
+    const body = mergeByMaterial(st); c.add(body); c.userData.body = body;
     c.userData.flame = flame; c.userData.glow = glow;
     return c;
   }
@@ -165,12 +179,12 @@
   function roundTableGeo(r) {
     const key = 'r' + r;
     if (tableCache[key]) return tableCache[key];
-    const ped = R.lathe([[0, 0], [0.25, 0], [0.262, 0.014], [0.24, 0.034], [0.08, 0.058], [0.052, 0.1], [0.042, 0.55], [0.05, 0.6], [0.058, 0.66], [0.17, 0.7], [0.17, H - 0.045], [0, H - 0.045]], 40);
-    const top = R.place(new T.CylinderGeometry(r, r, 0.045, 48), [0, H - 0.0225, 0]);
-    const clothTop = R.place(new T.CircleGeometry(r + 0.02, 72), [0, H + 0.003, 0], [-Math.PI / 2, 0, 0]);
+    const ped = R.lathe([[0, 0], [0.25, 0], [0.262, 0.014], [0.24, 0.034], [0.08, 0.058], [0.052, 0.1], [0.042, 0.55], [0.05, 0.6], [0.058, 0.66], [0.17, 0.7], [0.17, H - 0.045], [0, H - 0.045]], R.seg(40));
+    const top = R.place(new T.CylinderGeometry(r, r, 0.045, R.seg(48)), [0, H - 0.0225, 0]);
+    const clothTop = R.place(new T.CircleGeometry(r + 0.02, R.seg(96)), [0, H + 0.003, 0], [-Math.PI / 2, 0, 0]);
     const drop = 0.34, pts = [[r + 0.02, H + 0.003], [r + 0.03, H - 0.002], [r + 0.036, H - 0.014]];
     for (let k = 1; k <= 12; k++) { const t = k / 12; pts.push([r + 0.036 + t * t * 0.05, H - 0.014 - t * drop]); }
-    const skirt = R.lathe(pts.reverse(), 120), sp = skirt.attributes.position;
+    const skirt = R.lathe(pts.reverse(), R.seg(120)), sp = skirt.attributes.position;
     const folds = Math.max(9, Math.round(Math.PI * 2 * r / 0.13));
     for (let i = 0; i < sp.count; i++) {
       const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i);
@@ -231,7 +245,7 @@
 
   AM.buildTables = function (list) {
     const m = mats();
-    const root = new T.Group(), items = [];
+    const root = new T.Group(), items = [], furnSrc = new T.Group(), pendSrc = new T.Group();
     list.forEach(t => {
       const g = new T.Group();
       g.position.set(t.x, 0.02, AM.ROOM_Z + t.z);
@@ -253,16 +267,23 @@
       }
       const fs = R.contactShadow(half.x * 2 + 0.9, half.z * 2 + 0.9, 0.5); fs.position.y = 0.002; g.add(fs);
 
-      const seats = [];
+      // chairs + table are merged into one mesh per material, place settings into another group
+      const seatSpots = [], settingsSrc = new T.Group();
       chairSpots(t, half).forEach(s => {
         const c = chair(); c.position.set(s.x, 0, s.z); c.rotation.y = Math.atan2(s.x, s.z); g.add(c);
         const dir = new T.Vector2(s.x, s.z).normalize();
         const inset = (t.shape === 'round' ? half.r : (Math.abs(s.x) > Math.abs(s.z) ? half.x : half.z)) - 0.21;
-        const ps = placeSetting(); ps.position.set(dir.x * inset, surface, dir.y * inset); ps.rotation.y = Math.atan2(s.x, s.z); g.add(ps);
-        seats.push({ x: s.x, z: s.z, plate: new T.Vector3(dir.x * inset, surface, dir.y * inset), setting: ps });
+        const ps = placeSetting(); ps.position.set(dir.x * inset, surface, dir.y * inset); ps.rotation.y = Math.atan2(s.x, s.z); settingsSrc.add(ps);
+        seatSpots.push({ x: s.x, z: s.z, plate: new T.Vector3(dir.x * inset, surface, dir.y * inset) });
       });
+      const fg = new T.Group(); fg.position.copy(g.position); // table, cloth, chairs -> shared merge
+      g.children.slice().forEach(ch => fg.add(ch)); furnSrc.add(fg);
+      const settings = mergeByMaterial(settingsSrc); g.add(settings);
+      const seats = seatSpots.map(s => Object.assign(s, { setting: settings }));
 
       const cdl = candle(); cdl.position.y = surface; g.add(cdl);
+      const cb = new T.Group(); cb.position.set(g.position.x, g.position.y + surface, g.position.z);
+      cb.add(cdl.userData.body); furnSrc.add(cb);
 
       const ringR = half.r + 0.75;
       const ring = new T.Mesh(new T.RingGeometry(ringR - 0.08, ringR, 48), new T.MeshBasicMaterial({ color: 0x5fd39a, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }));
@@ -274,11 +295,14 @@
       const hit = new T.Mesh(new T.CylinderGeometry(ringR, ringR, 1.4, 16), new T.MeshBasicMaterial({ visible: false }));
       hit.position.y = 0.7; if (t.shape === 'long') hit.scale.x = (half.x + 0.75) / ringR;
       hit.userData.tableId = t.id; g.add(hit);
-      const pend = pendant(); g.add(pend);
+      const pw = new T.Group(); pw.position.copy(g.position); pw.add(pendant()); pendSrc.add(pw);
 
       root.add(g);
-      items.push({ id: t.id, data: t, group: g, ring, pool, label, hit, candle: cdl, pendant: pend, seats, half, top: surface });
+      items.push({ id: t.id, data: t, group: g, ring, pool, label, hit, candle: cdl, seats, half, top: surface });
     });
+    root.add(mergeByMaterial(furnSrc));
+    const pendants = mergeKeepSprites(pendSrc); pendants.visible = false; root.add(pendants);
+    items.forEach(it => { it.pendant = pendants; });
     return { root, items };
   };
 })();

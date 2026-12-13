@@ -316,8 +316,18 @@
     });
   }
 
+  /* Graphics button: Smooth (laptops) <-> HD (strong graphics cards); reloads to apply */
+  function initGraphicsButton() {
+    const b = $('#gfxBtn'), Q = V.quality && V.quality();
+    if (!b || !Q) return;
+    b.textContent = Q.low ? '⚡ Smooth' : '✨ HD';
+    b.title = Q.low ? 'Smooth graphics – best for laptops. Click for HD detail (reloads).' : 'HD graphics. Click for smoother performance on laptops (reloads).';
+    b.addEventListener('click', () => { window.AM3D.R.setQuality(Q.low ? 'high' : 'smooth'); location.reload(); });
+  }
+
   V.bootUI = function () {
     data = S.load();
+    initGraphicsButton();
     document.querySelectorAll('[data-name]').forEach(el => el.textContent = data.settings.name);
     initPicker(); initStory(); bind();
     refreshTables(); renderMenu(); renderCart();

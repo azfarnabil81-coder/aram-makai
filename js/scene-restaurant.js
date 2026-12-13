@@ -119,18 +119,30 @@
     awning.position.set(0, 4.15, -18.6); awning.rotation.x = -Math.PI / 2 + 0.32; scene.add(awning);
 
     // sign board
+    // lit logo badge (bowl, spoon and leaf emblem cut from assets/logo.webp); falls back to a Sarawak motif
+    const badge = (g, x, y) => {
+      const img = AM.logoImg;
+      if (!img) { motif(g, x, y, 120, '#e8b45d'); return; }
+      const k = (img.naturalWidth || 1024) / 1024;
+      g.save(); g.shadowColor = 'rgba(255,170,80,0.7)'; g.shadowBlur = 18;
+      g.fillStyle = '#f4f4ec'; g.beginPath(); g.arc(x, y, 80, 0, 7); g.fill(); g.restore();
+      g.strokeStyle = '#e8b45d'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 80, 0, 7); g.stroke();
+      g.save(); g.beginPath(); g.arc(x, y, 76, 0, 7); g.clip();
+      g.drawImage(img, 367 * k, 285 * k, 300 * k, 300 * k, x - 72, y - 72, 144, 144);
+      g.restore();
+    };
     const signTex = canvasTex(1024, 220, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b170c'); gr.addColorStop(1, '#170b05');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#e8b45d'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
       g.lineWidth = 2; g.strokeRect(22, 22, w - 44, h - 44);
-      motif(g, 105, h / 2, 120, '#e8b45d'); motif(g, w - 105, h / 2, 120, '#e8b45d');
+      badge(g, 112, h / 2); badge(g, w - 112, h / 2);
       g.fillStyle = '#ffd88f'; g.shadowColor = '#ff9a3c'; g.shadowBlur = 28;
       g.font = '700 104px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('ARAM MAKAI', w / 2, h / 2 - 14);
       g.shadowBlur = 8; g.font = '600 26px "DM Sans", sans-serif'; g.fillStyle = '#e8c58a';
       g.fillText('S I B U   ·   S A R A W A K', w / 2, h / 2 + 62);
-    });
+    }, true, AM.R && AM.R.Q.low ? 640 : 1024);
     const sign = new T.Mesh(new T.BoxGeometry(12, 2.6, 0.25), [wood, wood, wood, wood, new T.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5 }), wood]);
     sign.position.set(0, 6.3, -19.55); scene.add(sign);
     const signGlow = glowSprite(0xffa040, 16, 0.18); signGlow.position.set(0, 6.3, -19.2); scene.add(signGlow);
@@ -148,9 +160,10 @@
       const tas = new T.Mesh(new T.CylinderGeometry(0.02, 0.05, 0.35, 6), new T.MeshBasicMaterial({ color: 0xffc04d })); tas.position.y = -0.62; g.add(tas);
       const cord = box(0.015, 0.6, 0.015, goldMat); cord.position.y = 0.72; g.add(cord);
       const gl = glowSprite(0xff3b1e, 2.4, 0.55); g.add(gl);
+      g.userData.dynamic = true; // swings – keep out of the static merge
       scene.add(g); lanterns.push(g);
     });
-    const lanternLight = new T.PointLight(0xff5a30, 1.1, 9, 1.6); lanternLight.position.set(0, 2.8, -17); scene.add(lanternLight);
+    // (lantern glow comes from sprites only – one less real light to compute)
 
     // plants by the door
     const pot = new T.MeshStandardMaterial({ color: 0x8c4a2a, roughness: 0.8 });
@@ -245,11 +258,13 @@
     const top = new T.MeshStandardMaterial({ color: 0x1e1410, roughness: 0.25, metalness: 0.2 });
     const counter = box(6.5, 1.1, 1.0, wood); counter.position.set(7.9, 0.55, -42.2); scene.add(counter);
     const ctop = box(6.7, 0.08, 1.15, top); ctop.position.set(7.9, 1.14, -42.2); scene.add(ctop);
+    const bottleMats = {}; // shared so the bottles merge into a few meshes
     for (let s = 0; s < 3; s++) {
       const sh = box(6, 0.06, 0.4, wood); sh.position.set(7.9, 1.9 + s * 0.7, -43.75); scene.add(sh);
       for (let b = 0; b < 14; b++) {
         const col = [0x2f6b3a, 0x7a2a1a, 0xc79a3a, 0x3a4f7a, 0x6b3a6b][(b + s) % 5];
-        const bot = new T.Mesh(new T.CylinderGeometry(0.06, 0.07, 0.34, 8), new T.MeshStandardMaterial({ color: col, roughness: 0.15, metalness: 0.3, emissive: col, emissiveIntensity: 0.15 }));
+        bottleMats[col] = bottleMats[col] || new T.MeshStandardMaterial({ color: col, roughness: 0.15, metalness: 0.3, emissive: col, emissiveIntensity: 0.15 });
+        const bot = new T.Mesh(new T.CylinderGeometry(0.06, 0.07, 0.34, 8), bottleMats[col]);
         bot.position.set(5.2 + b * 0.4, 2.1 + s * 0.7, -43.75); scene.add(bot);
       }
     }
@@ -267,8 +282,8 @@
 
     // ambient room lights
     const lights = [];
-    [[-6, -26], [6, -26], [-6, -38], [6, -38]].forEach(([x, z]) => {
-      const l = new T.PointLight(0xffb46b, 1.25, 17, 1.4); l.position.set(x, 4.3, z); scene.add(l); lights.push(l);
+    [[0, -26.5], [0, -37.5]].forEach(([x, z]) => {
+      const l = new T.PointLight(0xffb46b, 1.7, 22, 1.2); l.position.set(x, 4.4, z); scene.add(l); lights.push(l);
     });
     return { lights };
   }

@@ -30,7 +30,7 @@
         const cx = Math.sin(s * 1.9 + k) * crinkle, cy = Math.cos(s * 2.3 + k) * crinkle;
         pts.push(V3(Math.cos(a) * r - Math.sin(a) * cx, y + 0.006 + height * Math.max(0, 1 - Math.pow(r / rad, 2)) + cy + rnd(-0.002, 0.002), Math.sin(a) * r + Math.cos(a) * cx));
       }
-      list.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 130, thick, 5));
+      list.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), R.seg(130), thick, 4));
     }
     return mesh(g, R.merge(list), R.mat('noodle' + color, () => R.phys({ color, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.25 })));
   }
@@ -178,7 +178,7 @@
         if (t < 0.6) pts.push(V3(t / 0.6 * L, Math.sin(t * 3) * 0.004, Math.sin(t * 5 + i) * 0.003));
         else { const a = (t - 0.6) / 0.4 * Math.PI * 2.2, rr = 0.011 * (1 - (t - 0.6) / 0.48); pts.push(V3(L + Math.sin(a) * rr, 0.011 - Math.cos(a) * rr, 0)); }
       }
-      const fr = R.taperTube(new T.CatmullRomCurve3(pts), 70, 0.0024, 6, t => 1 - 0.55 * Math.max(0, (t - 0.55) / 0.45));
+      const fr = R.taperTube(new T.CatmullRomCurve3(pts), R.seg(70), 0.0024, 5, t => 1 - 0.55 * Math.max(0, (t - 0.55) / 0.45));
       R.place(fr, [rnd(-0.07, 0.03), y + 0.004 + (i % 5) * 0.005, rnd(-0.05, 0.05)], [rnd(-0.4, 0.4), rnd(0, 6.28), rnd(-0.2, 0.2)]);
       list.push(fr);
     }
@@ -246,7 +246,7 @@
     const y = F.plate(g, 0.14);
     mesh(g, new T.SphereGeometry(0.066, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), R.std({ color: '#b88a44', roughness: 0.8 }), [0, y, 0]);
     R.rand(41);
-    inst(g, new T.CapsuleGeometry(0.0012, 0.0042, 2, 6), R.phys({ roughness: 0.4, clearcoat: 0.3 }), 1500, q => {
+    inst(g, new T.CapsuleGeometry(0.0012, 0.0042, 2, 6), R.phys({ roughness: 0.4, clearcoat: 0.3 }), Math.round(1500 * R.Q.detail), q => {
       const th = rnd(0, 6.28), ph = Math.acos(rnd(0.05, 1)), r = 0.067;
       q.position.set(Math.sin(ph) * Math.cos(th) * r, y + Math.cos(ph) * r * 0.55, Math.sin(ph) * Math.sin(th) * r);
       q.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));

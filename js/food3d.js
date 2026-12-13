@@ -27,8 +27,8 @@
     parent.add(im); return im;
   };
   F.rnd = (a, b) => a + R.rand() * (b - a);
-  F.sphere = (r, ws, hs) => new T.SphereGeometry(r, ws || 24, hs || 16);
-  F.blob = (r, amp, freq, seed, sy) => { const g = R.displace(new T.SphereGeometry(r, 32, 20), amp, freq, seed); if (sy) g.scale(1, sy, 1); return g; };
+  F.sphere = (r, ws, hs) => new T.SphereGeometry(r, R.seg(ws || 24), R.seg(hs || 16));
+  F.blob = (r, amp, freq, seed, sy) => { const g = R.displace(new T.SphereGeometry(r, R.seg(32), R.seg(20)), amp, freq, seed); if (sy) g.scale(1, sy, 1); return g; };
 
   /* ---------- textures ---------- */
   const S = (key, o) => R.surface(key, o);
@@ -208,7 +208,10 @@
   AM.buildFood = function (item) {
     const fn = (item && F[item.model]) || F.cloche;
     const g = new T.Group();
+    R.foodDetail = true;
     try { fn(g, (item && item.opts) || {}); } catch (e) { console.warn('food model failed', item && item.model, e); g.clear(); F.cloche(g); }
+    R.foodDetail = false;
+    g.add(R.mergeByMaterial(g, { remove: true })); // one draw call per material for the whole dish
     const box = new T.Box3().setFromObject(g), size = box.getSize(new T.Vector3());
     const sh = R.contactShadow(size.x * 1.25 + 0.02, size.z * 1.25 + 0.02, 0.55); sh.position.y = 0.0006; g.add(sh);
     g.traverse(o => { if (o.isMesh && !o.userData.isShadow && !(o.material && o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; } });

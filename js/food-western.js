@@ -151,7 +151,7 @@
       mesh(c, liner, R.mat('liner' + i, () => R.std({ color: liners[i], roughness: 0.75, side: T.DoubleSide })));
       mesh(c, F.blob(0.0295, 0.0018, 110, i + 2, 0.5), R.textured('spongeV', F.tx.sponge(), { roughness: 0.9, bumpScale: 0.9 }), [0, 0.034, 0]);
       const pts = []; for (let k = 0; k <= 60; k++) { const t = k / 60, a = t * Math.PI * 2 * 3.1; const rr = 0.022 * (1 - t) + 0.002; pts.push(new T.Vector3(Math.cos(a) * rr, 0.044 + t * 0.036, Math.sin(a) * rr)); }
-      const swirl = R.taperTube(new T.CatmullRomCurve3(pts), 160, 0.0095, 14, t => 1 - 0.55 * t);
+      const swirl = R.taperTube(new T.CatmullRomCurve3(pts), R.seg(160), 0.0095, R.seg(14), t => 1 - 0.55 * t);
       mesh(c, swirl, R.mat('frost' + i, () => R.phys({ color: frost[i], roughness: 0.55, sheen: 0.7, sheenColor: '#ffffff', clearcoat: 0.15 })));
       F.sprinkles(c, 45, (q, k) => { const t = R.rand(), a = t * Math.PI * 2 * 3.1 + rnd(-0.3, 0.3), rr = 0.022 * (1 - t) + 0.002 + 0.008 * (1 - 0.55 * t); q.position.set(Math.cos(a) * rr, 0.046 + t * 0.036 + 0.004, Math.sin(a) * rr); q.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); });
       if (i === 1) F.strawberry(c, [0, 0.083, 0], 0.75); else F.cherry(c, [0, 0.082, 0], 0.0075);
@@ -214,7 +214,7 @@
         const a = a0 + dir * s * 0.24, r = Math.max(0.004, r0 + 0.012 * Math.sin(s * 0.27 + k));
         pts.push(new T.Vector3(Math.cos(a) * r, y + 0.005 + 0.042 * (1 - Math.pow(r / 0.068, 2)) + rnd(-0.003, 0.003), Math.sin(a) * r));
       }
-      strands.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 80, 0.0017, 5));
+      strands.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts), R.seg(80), 0.0017, 4));
     }
     mesh(g, R.merge(strands), R.mat('spag', () => R.phys({ color: '#f0d48e', roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3 })));
     mesh(g, F.blob(0.011, 0.0004, 200, 3, 0.75), R.glossy('#f29b0f', 0.08), [0, y + 0.05, 0]);

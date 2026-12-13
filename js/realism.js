@@ -8,6 +8,63 @@
   const AM = (window.AM3D = window.AM3D || {});
   const R = (AM.R = {});
 
+  /* ---------------- graphics quality ----------------
+     'smooth' for laptops with built-in graphics and phones, 'high' for strong GPUs.
+     Visitors can switch with the Graphics button (saved in localStorage). */
+  function weakDevice() {
+    let gpu = '';
+    try {
+      const c = document.createElement('canvas'), gl = c.getContext('webgl');
+      const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      const lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    } catch (e) { /* ignore */ }
+    return /intel|uhd|iris|hd graphics|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe|basic render|radeon.{0,6}graphics/i.test(gpu) ||
+      (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  }
+  R.Q = (function () {
+    let pref = 'auto';
+    try { pref = localStorage.getItem('aramMakai.gfx') || 'auto'; } catch (e) { /* ignore */ }
+    const tier = pref === 'high' || pref === 'smooth' ? pref : (weakDevice() ? 'smooth' : 'high');
+    const low = tier === 'smooth';
+    return {
+      pref, tier, low, texCap: low ? 256 : 512, aniso: low ? 2 : 4, maxDpr: low ? 1 : 1.5, minDpr: low ? 0.6 : 0.75,
+      antialias: !low, shadows: !low, bump: !low, physical: !low, detail: low ? 0.5 : 1
+    };
+  })();
+  R.setQuality = function (tier) { try { localStorage.setItem('aramMakai.gfx', tier); } catch (e) { /* ignore */ } };
+  // number of segments for round shapes at the current quality
+  R.seg = n => Math.max(6, Math.round(n * (R.Q.low ? 0.5 : 0.8)));
+
+  /* merge every plain mesh inside `src` into one mesh per material, in src's own space.
+     opts.skip(obj) -> true keeps that object (and its children) out; opts.remove detaches the originals. */
+  R.mergeByMaterial = function (src, opts) {
+    opts = opts || {};
+    src.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(src.matrixWorld).invert(), rel = new T.Matrix4();
+    const buckets = new Map(), used = [];
+    (function walk(o) {
+      if (o !== src && opts.skip && opts.skip(o)) return;
+      if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.userData.noMerge && o.visible) {
+        let b = buckets.get(o.material);
+        if (!b) buckets.set(o.material, (b = { geos: [], cast: false, recv: false, order: 0 }));
+        b.geos.push(o.geometry.clone().applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld)));
+        b.cast = b.cast || o.castShadow; b.recv = b.recv || o.receiveShadow; b.order = Math.max(b.order, o.renderOrder);
+        used.push(o);
+      }
+      o.children.slice().forEach(walk);
+    })(src);
+    const out = new T.Group();
+    buckets.forEach((b, mat) => {
+      const mesh = new T.Mesh(R.merge(b.geos), mat);
+      mesh.castShadow = b.cast; mesh.receiveShadow = b.recv; mesh.renderOrder = b.order || (mat.transparent ? 1 : 0);
+      out.add(mesh);
+      b.geos.forEach(g => g.dispose());
+    });
+    if (opts.remove) used.forEach(o => { if (o.parent) o.parent.remove(o); if (!o.geometry.userData.keep) o.geometry.dispose(); });
+    return out;
+  };
+
   /* ---------------- value noise ---------------- */
   function hash(x, y, z, s) {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(s + 1, 2246822519);
@@ -95,11 +152,12 @@
   R.roundedBox = function (w, h, d, r, bevel) {
     const b = Math.max(0, Math.min(bevel == null ? r : bevel, h / 2 - 0.0002, w / 2 - 0.0005, d / 2 - 0.0005));
     const g = new T.ExtrudeGeometry(R.roundedRect(w - 2 * b, d - 2 * b, Math.max(0.0003, r - b)),
-      { depth: Math.max(0.0001, h - 2 * b), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 5 });
+      { depth: Math.max(0.0001, h - 2 * b), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: R.Q.low ? 1 : 2, curveSegments: R.Q.low ? 3 : 4 });
     g.rotateX(-Math.PI / 2); g.translate(0, b, 0);
     return g;
   };
-  R.lathe = (pts, seg) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg || 48);
+  // while a dish is being built (R.foodDetail) round shapes use the quality-scaled segment count
+  R.lathe = (pts, seg) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), R.foodDetail ? R.seg(seg || 48) : (seg || 48));
   // tube that tapers along its length: taper(t) gives radius scale 0..1
   R.taperTube = function (curve, segs, radius, radial, taper) {
     const g = new T.TubeGeometry(curve, segs, radius, radial, false);
@@ -134,14 +192,23 @@
   const cache = {};
   function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
   R.canvas = canvas;
+  // canvas drawn at logical size w x h, but stored no bigger than the quality cap
+  R.scaledCanvas = function (w, h, draw, max) {
+    const s = Math.min(1, (max || R.Q.texCap) / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(2, Math.round(w * s)); c.height = Math.max(2, Math.round(h * s));
+    const g = c.getContext('2d'); g.scale(c.width / w, c.height / h);
+    draw(g, w, h);
+    return c;
+  };
   R.tex = function (key, w, h, draw, opts) {
     if (cache[key]) return cache[key];
     opts = opts || {};
-    const t = new T.CanvasTexture(canvas(w, h, draw));
+    const t = new T.CanvasTexture(R.scaledCanvas(w, h, draw, opts.max));
     if (opts.srgb !== false) t.encoding = T.sRGBEncoding;
     t.wrapS = t.wrapT = T.RepeatWrapping;
     if (opts.repeat) t.repeat.set(opts.repeat[0], opts.repeat[1]);
-    t.anisotropy = 8;
+    t.anisotropy = R.Q.aniso;
     return (cache[key] = t);
   };
   let noiseC;
@@ -245,8 +312,17 @@
   };
 
   /* ---------------- materials ---------------- */
-  R.std = o => new T.MeshStandardMaterial(Object.assign({ envMap: R.env, envMapIntensity: 0.9 }, o));
-  R.phys = o => new T.MeshPhysicalMaterial(Object.assign({ envMap: R.env, envMapIntensity: 1 }, o));
+  const PHYS_ONLY = ['clearcoat', 'clearcoatRoughness', 'sheen', 'sheenColor', 'sheenRoughness', 'transmission', 'thickness', 'ior'];
+  function lighten(s) { if (!R.Q.bump) { delete s.bumpMap; delete s.bumpScale; } return s; }
+  R.std = o => new T.MeshStandardMaterial(lighten(Object.assign({ envMap: R.env, envMapIntensity: 0.9 }, o)));
+  // clearcoat / sheen only on strong GPUs; smooth mode keeps the glossy look with a cheaper material
+  R.phys = o => {
+    const s = lighten(Object.assign({ envMap: R.env, envMapIntensity: 1 }, o));
+    if (R.Q.physical) return new T.MeshPhysicalMaterial(s);
+    if (s.clearcoat) s.roughness = Math.max(0.1, (s.roughness == null ? 0.5 : s.roughness) * 0.6);
+    PHYS_ONLY.forEach(k => delete s[k]);
+    return new T.MeshStandardMaterial(s);
+  };
   const mc = {};
   R.mat = function (key, make) { return mc[key] || (mc[key] = make()); };
   R.ceramic = () => R.mat('ceramic', () => R.phys({ color: '#fbf8f1', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 }));
@@ -267,7 +343,9 @@
         g.fillStyle = gr; g.fillRect(0, 0, s, s);
       }));
     }
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: shadowTex, color: 0x000000, transparent: true, opacity: opacity == null ? 0.5 : opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const op = opacity == null ? 0.5 : opacity; // shared material per opacity so shadows can be merged
+    const mat = R.mat('shadow' + op, () => new T.MeshBasicMaterial({ map: shadowTex, color: 0x000000, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), mat);
     m.rotation.x = -Math.PI / 2;
     m.userData.isShadow = true;
     return m;
