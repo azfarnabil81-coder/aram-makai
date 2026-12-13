@@ -120,15 +120,15 @@
 
     // sign board
     // lit logo badge (bowl, spoon and leaf emblem cut from assets/logo.webp); falls back to a Sarawak motif
-    const badge = (g, x, y) => {
+    const badge = (g, x, y, r) => {
       const img = AM.logoImg;
-      if (!img) { motif(g, x, y, 120, '#e8b45d'); return; }
+      if (!img) { motif(g, x, y, r * 1.5, '#e8b45d'); return; }
       const k = (img.naturalWidth || 1024) / 1024;
-      g.save(); g.shadowColor = 'rgba(255,170,80,0.7)'; g.shadowBlur = 18;
-      g.fillStyle = '#f4f4ec'; g.beginPath(); g.arc(x, y, 80, 0, 7); g.fill(); g.restore();
-      g.strokeStyle = '#e8b45d'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 80, 0, 7); g.stroke();
-      g.save(); g.beginPath(); g.arc(x, y, 76, 0, 7); g.clip();
-      g.drawImage(img, 367 * k, 285 * k, 300 * k, 300 * k, x - 72, y - 72, 144, 144);
+      g.save(); g.shadowColor = 'rgba(255,170,80,0.7)'; g.shadowBlur = 14;
+      g.fillStyle = '#f4f4ec'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+      g.strokeStyle = '#e8b45d'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+      g.save(); g.beginPath(); g.arc(x, y, r - 3, 0, 7); g.clip();
+      g.drawImage(img, 367 * k, 285 * k, 300 * k, 300 * k, x - (r - 6), y - (r - 6), (r - 6) * 2, (r - 6) * 2);
       g.restore();
     };
     const signTex = canvasTex(1024, 220, (g, w, h) => {
@@ -136,9 +136,15 @@
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#e8b45d'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
       g.lineWidth = 2; g.strokeRect(22, 22, w - 44, h - 44);
-      badge(g, 112, h / 2); badge(g, w - 112, h / 2);
+      // small badges near the ends; the title is sized to fit the space between them
+      const r = 52, bx = 90;
+      badge(g, bx, h / 2, r); badge(g, w - bx, h / 2, r);
+      const gap = 34, maxW = w - 2 * (bx + r + gap);
+      let size = 100;
+      g.font = `700 ${size}px "Cormorant Garamond", Georgia, serif`;
+      while (g.measureText('ARAM MAKAI').width > maxW && size > 48) { size -= 2; g.font = `700 ${size}px "Cormorant Garamond", Georgia, serif`; }
       g.fillStyle = '#ffd88f'; g.shadowColor = '#ff9a3c'; g.shadowBlur = 28;
-      g.font = '700 104px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('ARAM MAKAI', w / 2, h / 2 - 14);
       g.shadowBlur = 8; g.font = '600 26px "DM Sans", sans-serif'; g.fillStyle = '#e8c58a';
       g.fillText('S I B U   ·   S A R A W A K', w / 2, h / 2 + 62);
