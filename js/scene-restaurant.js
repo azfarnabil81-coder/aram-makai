@@ -183,7 +183,7 @@
       g.font = 'italic 600 34px "Cormorant Garamond", serif'; g.fillText('Tonight', w / 2, 62);
       g.font = '500 20px "DM Sans", sans-serif';
       ['Mee Kolok', 'Sarawak Laksa', 'Kompia', '— & —', 'Fresh Cakes', 'Ribeye Steak'].forEach((t, i) => g.fillText(t, w / 2, 112 + i * 38));
-      g.fillStyle = '#f2b45c'; g.fillText('Reserve inside ↓', w / 2, 336);
+      g.fillStyle = '#f2b45c'; g.fillText('Reserve inside', w / 2, 336);
     });
     const board = new T.Mesh(new T.PlaneGeometry(0.9, 1.26), new T.MeshStandardMaterial({ map: chalk, roughness: 0.9, emissive: 0x222222, emissiveMap: chalk }));
     board.position.set(4.6, 0.95, -17.4); board.rotation.set(-0.18, -0.25, 0); scene.add(board);

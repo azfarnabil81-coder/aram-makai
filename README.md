@@ -18,7 +18,7 @@ Plain HTML + CSS + JavaScript with [Three.js](https://threejs.org) (loaded from 
 ## Graphics (smooth on laptops)
 The site picks a graphics level automatically: **Smooth** on laptops with built-in graphics
 (Intel / AMD integrated, phones) and **HD** on strong graphics cards. Visitors can switch with the
-**⚡ Smooth / ✨ HD** button at the top (saved in the browser). Smooth uses smaller textures, cheaper
+**Graphics: Smooth / HD** button at the top (saved in the browser). Smooth uses smaller textures, cheaper
 materials, no real-time shadows (soft contact shadows instead) and lower curve detail. Both levels
 merge the scene into few draw calls, share 3 street lights between the lamps and lower the render
 resolution automatically if the frame rate drops.

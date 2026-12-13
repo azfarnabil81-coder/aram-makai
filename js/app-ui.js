@@ -320,7 +320,7 @@
   function initGraphicsButton() {
     const b = $('#gfxBtn'), Q = V.quality && V.quality();
     if (!b || !Q) return;
-    b.textContent = Q.low ? '⚡ Smooth' : '✨ HD';
+    b.textContent = Q.low ? 'Graphics: Smooth' : 'Graphics: HD';
     b.title = Q.low ? 'Smooth graphics – best for laptops. Click for HD detail (reloads).' : 'HD graphics. Click for smoother performance on laptops (reloads).';
     b.addEventListener('click', () => { window.AM3D.R.setQuality(Q.low ? 'high' : 'smooth'); location.reload(); });
   }
