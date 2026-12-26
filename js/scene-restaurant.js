@@ -246,7 +246,7 @@
       const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: pua, roughness: 0.9 })); p.position.z = 0.05; g.add(p);
       g.position.copy(pos); g.rotation.y = rotY; scene.add(g);
     };
-    addArt(6, 2.4, new T.Vector3(-3, 2.9, -43.9), 0);
+    addArt(6, 2.4, new T.Vector3(-0.6, 2.9, -43.9), 0);
     addArt(3.4, 1.5, new T.Vector3(-11.9, 2.9, -27), Math.PI / 2);
     addArt(3.4, 1.5, new T.Vector3(-11.9, 2.9, -37), Math.PI / 2);
     addArt(3.4, 1.5, new T.Vector3(11.9, 2.9, -27), -Math.PI / 2);
@@ -279,12 +279,14 @@
     // corner plants
     const pot = new T.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.8 });
     const leaf = new T.MeshStandardMaterial({ color: 0x2d5a34, roughness: 0.7 });
-    [[-11, -43], [-11, -21], [11, -21]].forEach(([x, z]) => {
+    [[-11, -21], [11, -21]].forEach(([x, z]) => {
       const g = new T.Group(); g.position.set(x, 0, z);
       const p = new T.Mesh(new T.CylinderGeometry(0.45, 0.35, 0.8, 14), pot); p.position.y = 0.4; g.add(p);
       for (let i = 0; i < 10; i++) { const l = new T.Mesh(new T.SphereGeometry(0.35, 8, 6), leaf); l.scale.set(0.5, 1.4, 0.2); const a = i / 10 * Math.PI * 2; l.position.set(Math.cos(a) * 0.3, 1.3 + (i % 3) * 0.25, Math.sin(a) * 0.3); l.rotation.set(Math.sin(a) * 0.6, a, -Math.cos(a) * 0.6); g.add(l); }
       scene.add(g);
     });
+
+    AM.buildStairsUp(scene); // to the first floor
 
     // ambient room lights
     const lights = [];

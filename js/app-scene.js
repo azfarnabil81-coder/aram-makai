@@ -9,7 +9,11 @@
   const V = (window.AMView = {});
 
   let renderer, scene, camera, clock;
-  let world = {}, tables = null;
+  let world = {};
+  let floors = [], tableList = [];   // from the store
+  let views = {}, active = null;     // built floors by id; the floor the guest picked
+  let shown = null, tables = null;   // the floor on screen and its tables
+  let lift = 0;                      // camera height added for upper floors
   let mode = 'story';            // story | picking | moving | seated
   let progress = 0, target = 0;
   let hovered = null, states = {};
@@ -86,7 +90,7 @@
     world.spot.visible = false;
     scene.add(world.spot, world.spot.target);
 
-    V.setTables(data.tables);
+    V.setLayout(data);
     fitOverhead();
     const s = pathAt(0); camera.position.copy(s.pos); camera.lookAt(s.look);
 
@@ -99,23 +103,67 @@
     renderer.setAnimationLoop(loop);
   };
 
-  V.setTables = function (list) {
-    if (tables) { scene.remove(tables.root); disposeTree(tables.root); }
-    tables = AM.buildTables(list);
-    scene.add(tables.root);
-    tables.items.forEach(it => it.pendant.visible = mode === 'seated');
-    V.setStates(states);
-    if (seated) {
-      const again = tables.items.find(i => i.id === seated.item.id);
+  /* ---------- floors ---------- */
+  function elevation(i) { return floors[i].style === 'rooftop' && i > 0 ? Math.max(i * AM.FLOOR_H, AM.ROOF_Y) : i * AM.FLOOR_H; }
+
+  // floors are built the first time they are looked at
+  function viewOf(id) {
+    if (views[id]) return views[id];
+    const i = floors.findIndex(f => f.id === id), f = floors[i], y = elevation(i);
+    const root = new T.Group(); root.position.y = y; root.visible = false;
+    const t = AM.buildTables(tableList.filter(x => x.floor === id), { pendants: i === 0 || f.style !== 'rooftop' });
+    root.add(t.root);
+    const shell = i > 0 ? AM.buildFloorShell(f.style, i < floors.length - 1) : null; // the ground floor room is part of the street scene
+    if (shell) root.add(shell);
+    scene.add(root); root.updateMatrixWorld(true);
+    const v = views[id] = { id, index: i, y, style: i > 0 ? f.style : 'indoor', root, tables: t, shell };
+    paintStates(v);
+    return v;
+  }
+
+  function show(id) {
+    if (shown && shown.id === id) return;
+    if (shown) shown.root.visible = false;
+    shown = viewOf(id); shown.root.visible = true; tables = shown.tables;
+    hovered = null; V.onHover && V.onHover(null);
+    const roof = shown.style === 'rooftop';
+    world.rest.interior.lights.forEach(l => { l.position.y = shown.y + (roof ? 3.4 : 4.4); l.intensity = roof ? 0.95 : 1.7; });
+  }
+
+  /* data: { floors, tables } – called at start and whenever the admin changes something */
+  V.setLayout = function (data) {
+    const sitting = seated && seated.item.id;
+    Object.values(views).forEach(v => { scene.remove(v.root); disposeTree(v.root); });
+    views = {}; shown = null; tables = null;
+    floors = data.floors; tableList = data.tables;
+    if (!floors.some(f => f.id === active)) active = floors[0].id;
+    show(mode === 'story' ? floors[0].id : active);
+    if (sitting) {
+      const again = tables.items.find(i => i.id === sitting);
       if (!again) { V.standUp(); return; }
-      seated.item = again;
+      seated.item = again; dressForSeated(true);
     }
   };
 
+  /* switch the floor being picked from; the camera glides up or down to it */
+  V.showFloor = function (id) {
+    if (!floors.some(f => f.id === id)) return;
+    active = id;
+    if (mode === 'picking') show(id);
+  };
+  V.getFloor = () => active;
+
+  function dressForSeated(on) {
+    tables.items.forEach(t => { t.pendant.visible = on; t.ring.visible = !on; t.pool.visible = !on; t.label.visible = !on; if (!on) t.seats.forEach(x => x.setting.visible = true); });
+    if (shown.shell) shown.shell.userData.beams.visible = on;
+  }
+
   V.setStates = function (map) {
     states = map || {};
-    if (!tables) return;
-    tables.items.forEach(it => {
+    Object.values(views).forEach(paintStates);
+  };
+  function paintStates(v) {
+    v.tables.items.forEach(it => {
       const st = states[it.id] || 'free';
       const col = STATE_COL[st] || STATE_COL.free;
       it.ring.material.color.setHex(col);
@@ -123,7 +171,7 @@
       it.ring.material.opacity = st === 'closed' ? 0.4 : 0.85;
       it.state = st;
     });
-  };
+  }
 
   V.setScrollProgress = function (p) { target = p; };
   V.getMode = () => mode;
@@ -196,24 +244,26 @@
   }
 
   V.sitAt = function (id) {
-    const it = tables.items.find(i => i.id === id);
-    if (!it) return;
-    const c = it.group.position;
-    // seat with its back to the wall: farthest from room centre -> best view of the room
+    const data = tableList.find(t => t.id === id);
+    if (!data) return;
+    active = data.floor; show(active);
+    const it = tables.items.find(i => i.id === id), base = shown.y;
+    const c = it.group.getWorldPosition(new T.Vector3());
+    // indoors: back to the wall, looking into the room. Rooftop: facing the street and the lights
     let best = it.seats[0], bestD = -1;
-    it.seats.forEach(s => { const d = Math.hypot(c.x + s.x, c.z + s.z - AM.ROOM_Z); if (d > bestD) { bestD = d; best = s; } });
+    it.seats.forEach(s => { const d = shown.style === 'rooftop' ? 9 - s.z : Math.hypot(c.x + s.x, c.z + s.z - AM.ROOM_Z); if (d > bestD) { bestD = d; best = s; } });
     const dir = new T.Vector3(-best.x, 0, -best.z).normalize();
-    const eye = new T.Vector3(c.x + best.x, 1.2, c.z + best.z).addScaledVector(dir, 0.12);
-    const look = new T.Vector3(c.x, 0.62, c.z).addScaledVector(dir, 0.35);
+    const eye = new T.Vector3(c.x + best.x, base + 1.2, c.z + best.z).addScaledVector(dir, 0.12);
+    const look = new T.Vector3(c.x, base + 0.62, c.z).addScaledVector(dir, 0.35);
     const d = look.clone().sub(eye);
     const yaw0 = Math.atan2(-d.x, -d.z), pitch0 = Math.atan2(d.y, Math.hypot(d.x, d.z));
     seated = { item: it, seat: best, eye, yaw0, pitch0, dir };
     yaw = 0; pitch = 0; fov = 58;
-    tables.items.forEach(t => { t.pendant.visible = true; t.ring.visible = false; t.pool.visible = false; t.label.visible = false; });
+    dressForSeated(true);
     const cp = it.candle.getWorldPosition(new T.Vector3());
     world.candleLight.position.copy(cp).add(new T.Vector3(0, 0.38, 0));
-    world.spot.position.set(c.x, 2.78, c.z);
-    world.spot.target.position.set(c.x, it.top, c.z);
+    world.spot.position.set(c.x, base + 2.78, c.z);
+    world.spot.target.position.set(c.x, base + it.top, c.z);
     world.spot.target.updateMatrixWorld();
     world.spot.visible = true;
     startTween(eye, lookQuat(eye, look), 1.8, () => { mode = 'seated'; V.onSeated && V.onSeated(it.id); });
@@ -222,10 +272,11 @@
   V.standUp = function (cb) {
     V.clearDishes();
     const s = pathAt(1);
+    lift = shown.y; s.pos.y += lift; s.look.y += lift;
     seated = null;
     world.candleLight.intensity = 0;
     world.spot.visible = false; world.spot.intensity = 0;
-    tables.items.forEach(t => { t.pendant.visible = false; t.ring.visible = true; t.pool.visible = true; t.label.visible = true; t.seats.forEach(x => x.setting.visible = true); });
+    dressForSeated(false);
     startTween(s.pos, lookQuat(s.pos, s.look), 1.5, () => { mode = 'picking'; fov = 58; V.onMode && V.onMode('picking'); cb && cb(); });
   };
 
@@ -246,7 +297,7 @@
     if (!items || !items.length) return;
     const it = seated.item, s = seated.seat;
     const group = new T.Group();
-    group.position.copy(it.group.position);
+    it.group.getWorldPosition(group.position);
     const dirOut = new T.Vector2(s.x, s.z).normalize(); // centre -> guest
     const inset = Math.min(0.34, (it.data.shape === 'round' ? it.half.r : (Math.abs(s.x) > Math.abs(s.z) ? it.half.x : it.half.z)) - 0.17);
     const y = it.top + 0.0015;
@@ -303,11 +354,17 @@
     if (mode === 'story' || mode === 'picking') {
       progress += (target - progress) * (1 - Math.exp(-dt * 3.2));
       const s = pathAt(progress);
+      lift += ((mode === 'picking' ? shown.y : 0) - lift) * (1 - Math.exp(-dt * 4));
+      s.pos.y += lift; s.look.y += lift;
       camera.position.copy(s.pos);
       if (mode === 'picking') camera.position.x += mouse.x * 0.35;
       camera.lookAt(s.look);
       const newMode = progress > 0.985 ? 'picking' : 'story';
-      if (newMode !== mode) { mode = newMode; V.onMode && V.onMode(mode); }
+      if (newMode !== mode) {
+        mode = newMode;
+        show(mode === 'picking' ? active : floors[0].id); // the walk in from the street is always at ground level
+        V.onMode && V.onMode(mode);
+      }
       V.onProgress && V.onProgress(progress);
     } else if (mode === 'moving' && tween) {
       tween.t += dt / tween.dur;

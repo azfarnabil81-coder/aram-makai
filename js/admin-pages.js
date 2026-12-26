@@ -14,7 +14,7 @@
   const COURSES = ['Starter', 'Main', 'Snack', 'Side', 'Dessert', 'Drink'];
 
   /* ================= tables & seats ================= */
-  let selTable = null;
+  let selTable = null, curFloor = null;
   function footprint(t) {
     if (t.shape === 'round') { const r = t.seats <= 2 ? 0.5 : t.seats <= 4 ? 0.72 : 0.95; return { w: 2 * (r + 0.55), h: 2 * (r + 0.55) }; }
     if (t.shape === 'long') { const hx = Math.max(1.3, Math.ceil(t.seats / 2) * 0.42); return { w: 2 * (hx + 0.55), h: 2 * (0.6 + 0.55) }; }
@@ -24,27 +24,59 @@
 
   A.pages.tables = function (el) {
     const d = A.data();
-    if (selTable && !d.tables.find(t => t.id === selTable)) selTable = null;
+    if (!S.floor(curFloor)) curFloor = d.floors[0].id;
+    if (selTable && !d.tables.find(t => t.id === selTable && t.floor === curFloor)) selTable = null;
+    const fl = S.floor(curFloor), fi = d.floors.indexOf(fl), roof = fl.style === 'rooftop' && fi > 0, count = id => d.tables.filter(t => t.floor === id).length;
     el.innerHTML = `
-      <div class="page-head"><div><h1>Tables &amp; seats</h1><p>Drag tables to move them. Changes show instantly in the 3D restaurant.</p></div>
-        <div class="toolbar"><button class="btn gold" id="addTable">+ Add table</button></div></div>
+      <div class="page-head"><div><h1>Floors &amp; tables</h1><p>Pick a floor, then drag its tables to move them. Changes show instantly in the 3D restaurant.</p></div>
+        <div class="toolbar"><button class="btn" id="addFloor">+ Add floor</button><button class="btn gold" id="addTable">+ Add table</button></div></div>
+      <div class="tabs floors" id="afloors">${d.floors.map(f => `<button data-id="${esc(f.id)}" class="${f.id === curFloor ? 'on' : ''}">${esc(f.name)} (${count(f.id)})</button>`).join('')}</div>
       <div class="floor-wrap">
         <div class="panel card">
-          <div class="plan" id="plan">
-            <span class="wall-label" style="top:8px;left:50%;transform:translateX(-50%)">Back wall</span>
-            <span class="wall-label" style="bottom:14px;left:50%;transform:translateX(-50%)">Entrance · street side</span>
-            <div class="counter" style="left:${pct(4.65)}%;top:${pct(-11.2)}%;width:${6.5 / ROOM * 100}%;height:${1 / ROOM * 100}%">Counter</div>
-            <div class="door"></div>
+          <div class="plan ${roof ? 'roof' : ''}" id="plan">
+            <span class="wall-label" style="top:8px;left:50%;transform:translateX(-50%)">${roof ? 'Back of the building' : 'Back wall'}</span>
+            <span class="wall-label" style="bottom:14px;left:50%;transform:translateX(-50%)">${fi === 0 ? 'Entrance · street side' : 'Street side'}</span>
+            ${d.floors.length > 1 ? `<div class="counter" style="left:${pct(-11.8)}%;top:${pct(-11.85)}%;width:${5.4 / ROOM * 100}%;height:${1.2 / ROOM * 100}%">Stairs</div>` : ''}
+            ${fi === 0 ? `<div class="counter" style="left:${pct(4.65)}%;top:${pct(-11.2)}%;width:${6.5 / ROOM * 100}%;height:${1 / ROOM * 100}%">Counter</div><div class="door"></div>` : ''}
           </div>
         </div>
-        <div class="panel card" id="tableForm"></div>
+        <div>
+          <div class="panel card" id="tableForm"></div>
+          <div class="panel card">
+            <h3>This floor</h3>
+            <div class="grid2">
+              <label class="fld full">Floor name<input id="fname" value="${esc(fl.name)}" maxlength="24"></label>
+              ${fi > 0 ? `<label class="fld full">Type<select id="fstyle"><option value="indoor" ${roof ? '' : 'selected'}>Indoor room</option><option value="rooftop" ${roof ? 'selected' : ''}>Open rooftop</option></select></label>` : ''}
+            </div>
+            <div class="toolbar" style="margin-top:12px"><button class="btn gold" id="fsave">Save floor</button>${fi > 0 ? '<button class="btn danger" id="fdel">Delete floor</button>' : ''}</div>
+          </div>
+        </div>
       </div>`;
+    $('#afloors').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { curFloor = b.dataset.id; selTable = null; A.pages.tables(el); } });
+    $('#addFloor').addEventListener('click', () => {
+      const top = d.floors[d.floors.length - 1], f = { id: 'f' + Date.now().toString(36), name: 'New floor', style: 'indoor' };
+      // an open rooftop stays on top: the new floor goes under it
+      if (top.style === 'rooftop' && d.floors.length > 1) d.floors.splice(d.floors.length - 1, 0, f); else d.floors.push(f);
+      curFloor = f.id; selTable = null; A.save('Floor added. Name it and add tables.'); A.pages.tables(el);
+    });
+    $('#fsave').addEventListener('click', () => {
+      const style = $('#fstyle') ? $('#fstyle').value : 'indoor';
+      if (style === 'rooftop' && fi < d.floors.length - 1) { A.toast('Only the top floor can be a rooftop'); return; }
+      fl.name = $('#fname').value.trim() || fl.name; fl.style = style; A.save(`${fl.name} saved`); A.pages.tables(el);
+    });
+    if ($('#fdel')) $('#fdel').addEventListener('click', () => {
+      const ids = d.tables.filter(t => t.floor === fl.id).map(t => t.id), booked = d.reservations.filter(r => ids.includes(r.tableId) && r.date >= S.today(0) && ['pending', 'confirmed', 'seated'].includes(r.status)).length;
+      if (booked) { alert(`${fl.name} has ${booked} upcoming booking(s). Move them to tables on another floor first.`); return; }
+      if (!confirm(`Delete ${fl.name}${ids.length ? ` and its ${ids.length} table(s)` : ''}? This cannot be undone.`)) return;
+      d.floors = d.floors.filter(f => f !== fl); d.tables = d.tables.filter(t => t.floor !== fl.id);
+      curFloor = d.floors[0].id; A.save('Floor deleted'); A.pages.tables(el);
+    });
     drawTokens();
     drawForm();
     $('#addTable').addEventListener('click', () => {
       const d = A.data();
       const n = d.tables.reduce((m, t) => Math.max(m, +(t.id.replace(/\D/g, '')) || 0), 0) + 1;
-      const t = { id: 't' + n + S.uid('').slice(0, 2).toLowerCase(), name: 'Table ' + n, seats: 4, shape: 'square', zone: 'Main Hall', x: 0, z: 2, status: 'available' };
+      const t = { id: 't' + n + S.uid('').slice(0, 2).toLowerCase(), floor: curFloor, name: 'Table ' + n, seats: 4, shape: 'square', zone: 'Main Hall', x: 0, z: 2, status: 'available' };
       d.tables.push(t); selTable = t.id; A.save('Table added – drag it into place'); A.pages.tables(el);
     });
   };
@@ -52,7 +84,7 @@
   function drawTokens() {
     const plan = $('#plan'), d = A.data();
     plan.querySelectorAll('.tok').forEach(n => n.remove());
-    d.tables.forEach(t => {
+    d.tables.filter(t => t.floor === curFloor).forEach(t => {
       const f = footprint(t), tok = document.createElement('div');
       tok.className = `tok ${t.shape} ${t.status === 'closed' ? 'closed' : ''} ${t.id === selTable ? 'sel' : ''}`;
       tok.dataset.id = t.id;
@@ -97,6 +129,7 @@
     box.innerHTML = `
       <h3>${esc(t.name)}</h3>
       <div class="grid2">
+        <label class="fld full">Floor<select id="tfloor">${d.floors.map(f => `<option value="${esc(f.id)}" ${f.id === t.floor ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
         <label class="fld full">Name<input id="tname" value="${esc(t.name)}" maxlength="30"></label>
         <label class="fld">Seats<input id="tseats" type="number" min="1" max="12" value="${t.seats}"></label>
         <label class="fld">Shape<select id="tshape">${['round', 'square', 'long'].map(s => `<option ${s === t.shape ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -108,7 +141,7 @@
       <p class="sub" style="margin-top:12px">${upcoming} upcoming booking${upcoming === 1 ? '' : 's'} on this table.</p>
       <div class="toolbar" style="margin-top:8px"><button class="btn gold" id="tsave">Save</button><button class="btn danger" id="tdel">Delete table</button></div>`;
     $('#tsave').addEventListener('click', () => {
-      t.name = $('#tname').value.trim() || t.name;
+      t.name = $('#tname').value.trim() || t.name; t.floor = curFloor = $('#tfloor').value;
       t.seats = Math.max(1, Math.min(12, +$('#tseats').value || t.seats));
       t.shape = $('#tshape').value; t.zone = $('#tzone').value.trim() || 'Main Hall'; t.status = $('#tstatus').value;
       t.x = Math.max(-LIM, Math.min(LIM, +$('#tx').value || 0)); t.z = Math.max(-LIM, Math.min(LIM, +$('#tz').value || 0));
@@ -135,7 +168,7 @@
         <div class="panel card"><div class="rowlist">${groups.map(g => {
           const its = items.filter(i => i.course === g); if (!its.length) return '';
           return `<div class="group-title">${esc(g)}</div>` + its.map(i => `<div class="rowitem ${i.id === selItem ? 'sel' : ''} ${i.available === false ? 'off' : ''}" data-id="${i.id}">
-            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small></span><span class="p">${S.money(i.price)}</span></div>`).join('');
+            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small><small>${Array.isArray(i.allergens) ? (i.allergens.length ? 'Allergens: ' + esc(S.allergenNames(i.allergens).join(', ')) : 'No common allergens') : 'Allergens not filled in'}</small></span><span class="p">${S.money(i.price)}</span></div>`).join('');
         }).join('') || '<p class="empty">No dishes yet.</p>'}</div></div>
         <div class="panel card" id="itemForm"></div>
       </div>`;
@@ -160,10 +193,19 @@
         <label class="fld">Cuisine<select id="icuisine"><option value="western" ${i.cuisine === 'western' ? 'selected' : ''}>Western</option><option value="local" ${i.cuisine === 'local' ? 'selected' : ''}>Local</option></select></label>
         <label class="fld">3D model<select id="imodel">${Object.entries(MODELS).map(([k, v]) => `<option value="${k}" ${k === i.model ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="fld full">Description<textarea id="idesc" maxlength="160">${esc(i.desc)}</textarea></label>
+        <div class="fld full">Allergens in this dish
+          <div class="checks allergens" id="iall">${Object.entries(S.ALLERGENS).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${(i.allergens || []).includes(k) ? 'checked' : ''}>${n}</label>`).join('')}<label class="wide"><input type="checkbox" value="" id="inone" ${Array.isArray(i.allergens) && !i.allergens.length ? 'checked' : ''}>None of these</label></div>
+          <small class="note">Customers with an allergy are warned from this list. If nothing is ticked, the menu tells them to ask your staff.</small></div>
         <label class="switch full"><input type="checkbox" id="iavail" ${i.available !== false ? 'checked' : ''}> Show on the customer menu</label>
       </div>
       <div class="toolbar" style="margin-top:14px"><button class="btn gold" id="isave">Save</button><button class="btn danger" id="idel">Delete</button></div>`;
+    $('#iall').addEventListener('change', e => {
+      if (e.target.id === 'inone') { if (e.target.checked) $('#iall').querySelectorAll('input[value]:not(#inone)').forEach(x => { x.checked = false; }); }
+      else if (e.target.checked) $('#inone').checked = false;
+    });
     $('#isave').addEventListener('click', () => {
+      const al = [...$('#iall').querySelectorAll('input:checked')].map(x => x.value).filter(Boolean);
+      if (al.length || $('#inone').checked) i.allergens = al; else delete i.allergens;
       i.name = $('#iname').value.trim() || i.name; i.price = Math.max(0, +$('#iprice').value || 0);
       i.course = $('#icourse').value; i.cuisine = $('#icuisine').value; i.desc = $('#idesc').value.trim();
       if (i.model !== $('#imodel').value) { i.model = $('#imodel').value; delete i.opts; }
@@ -244,27 +286,25 @@
           <label class="fld full">Time slots (comma separated, 24h)<input id="sslots" value="${esc((s.timeSlots || []).join(', '))}"></label>
           <label class="fld">Service charge %<input id="ssvc" type="number" min="0" max="30" value="${s.serviceCharge}"></label>
           <label class="fld">SST %<input id="ssst" type="number" min="0" max="20" value="${s.sst}"></label>
-          <label class="fld">New admin password<input id="spin" type="password" maxlength="40" placeholder="Leave blank to keep" autocomplete="new-password"></label>
+          <label class="fld">Full refund if cancelled within (days of booking)<input id="sref" type="number" min="0" max="365" value="${s.refundDays}"></label>
         </div>
         <div class="toolbar" style="margin-top:14px"><button class="btn gold" id="ssave">Save settings</button></div>
       </div>
       <div class="panel card">
         <h3>Data</h3>
-        <p class="sub">Everything is stored in this browser (localStorage). Export a backup, or reset to the demo data.</p>
+        <p class="sub">Everything is stored in this browser (localStorage). Export a backup, or reset to the demo data. A backup contains customer details, so keep it private.</p>
         <div class="toolbar"><button class="btn" id="sexport">Export backup (.json)</button><button class="btn danger" id="sreset">Reset demo data</button></div>
       </div>`;
-    $('#ssave').addEventListener('click', async () => {
+    $('#ssave').addEventListener('click', () => {
       const slots = $('#sslots').value.split(',').map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, '0'));
       if (!slots.length) { A.toast('Add at least one time slot, like 19:00'); return; }
-      const pw = $('#spin').value;
-      if (pw && pw.length < 6) { A.toast('Password must be at least 6 characters'); return; }
       Object.assign(s, {
         name: $('#sname').value.trim() || s.name, phone: $('#sphone').value.trim(), address: $('#saddr').value.trim(),
         openHours: $('#shours').value.trim(), tagline: $('#stag').value.trim(), timeSlots: slots,
-        serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0)
+        serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0),
+        refundDays: Math.max(0, Math.min(365, Math.round(+$('#sref').value || 0)))
       });
-      if (pw) { s.adminHash = await S.hashPassword(pw); delete s.adminPin; $('#spin').value = ''; }
-      A.save(pw ? 'Settings and new password saved' : 'Settings saved');
+      A.save('Settings saved');
     });
     $('#sexport').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(A.data(), null, 2)], { type: 'application/json' });
@@ -272,7 +312,7 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
     $('#sreset').addEventListener('click', () => {
-      if (!confirm('Reset all tables, menu, sets, settings and reservations to the demo data? This cannot be undone.')) return;
+      if (!confirm('Reset all floors, tables, menu, sets, settings, reservations and feedback to the demo data? User accounts are kept. This cannot be undone.')) return;
       S.reset(); A.toast('Demo data restored'); A.go('settings');
     });
   };

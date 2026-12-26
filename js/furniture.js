@@ -220,6 +220,7 @@
       g.fillStyle = 'rgba(12,10,14,0.85)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, w - 16, h - 16, 40) : g.rect(8, 8, w - 16, h - 16); g.fill();
       g.strokeStyle = '#f2b45c'; g.lineWidth = 4; g.stroke();
       g.fillStyle = '#ffe1a8'; g.font = '700 54px "DM Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let px = 54; px > 24 && g.measureText(text).width > w - 48; px -= 2) g.font = `700 ${px}px "DM Sans", sans-serif`; // long names shrink to fit
       g.fillText(text, w / 2, h / 2 + 2);
     });
     const s = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
@@ -243,7 +244,9 @@
     return out.slice(0, n);
   }
 
-  AM.buildTables = function (list) {
+  /* opts.pendants = false leaves out the hanging lamps (open-air floors) */
+  AM.buildTables = function (list, opts) {
+    const hang = !(opts && opts.pendants === false);
     const m = mats();
     const root = new T.Group(), items = [], furnSrc = new T.Group(), pendSrc = new T.Group();
     list.forEach(t => {
@@ -295,7 +298,7 @@
       const hit = new T.Mesh(new T.CylinderGeometry(ringR, ringR, 1.4, 16), new T.MeshBasicMaterial({ visible: false }));
       hit.position.y = 0.7; if (t.shape === 'long') hit.scale.x = (half.x + 0.75) / ringR;
       hit.userData.tableId = t.id; g.add(hit);
-      const pw = new T.Group(); pw.position.copy(g.position); pw.add(pendant()); pendSrc.add(pw);
+      const pw = new T.Group(); pw.position.copy(g.position); if (hang) pw.add(pendant()); pendSrc.add(pw);
 
       root.add(g);
       items.push({ id: t.id, data: t, group: g, ring, pool, label, hit, candle: cdl, seats, half, top: surface });

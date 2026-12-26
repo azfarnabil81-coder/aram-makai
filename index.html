@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <link rel="icon" type="image/webp" href="assets/logo.webp">
 </head>
 <body>
@@ -22,10 +22,13 @@
       <span class="brand-mark logo" role="img" aria-label="Aram Makai logo"></span>
       <span><span class="brand-name" data-name>Aram Makai</span><span class="brand-sub">Sibu · Sarawak</span></span>
     </a>
-    <nav class="topnav">
+    <button class="pill nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="topnav">More</button>
+    <nav class="topnav" id="topnav">
       <button class="pill" id="gfxBtn" type="button">Graphics</button>
+      <button class="pill" id="navReviews" type="button">Reviews</button>
+      <button class="pill" id="navBookings" type="button">My bookings</button>
       <a class="pill" href="#" id="jumpReserve">Reserve a table</a>
-      <a class="pill" href="admin.html">Admin</a>
+      <button class="pill" id="navAccount" type="button">Log in</button>
     </nav>
   </header>
 
@@ -80,6 +83,7 @@
       <label>Time<select id="fTime"></select></label>
       <label class="full">Party size<select id="fGuests"></select></label>
     </div>
+    <div class="tabs small" id="floorTabs" role="group" aria-label="Floor"></div>
     <div class="legend"><span><i class="dot free"></i>Free</span><span><i class="dot taken"></i>Booked</span><span><i class="dot small"></i>Too small</span><span><i class="dot closed"></i>Closed</span></div>
     <div class="table-list" id="tableList"></div>
   </aside>
@@ -109,6 +113,10 @@
         <button data-c="western" class="on">Western sets</button>
         <button data-c="local">Local sets</button>
       </div>
+      <div class="allergy-bar">
+        <button type="button" id="allergyBtn" aria-expanded="false" aria-controls="allergyPick"></button>
+        <div class="chips hidden" id="allergyPick" role="group" aria-label="My allergies"></div>
+      </div>
       <div class="menu-list" id="menuList"></div>
     </section>
 
@@ -126,19 +134,25 @@
     </div>
   </div>
 
+  <!-- login, bookings and reviews (filled in by js/app-account.js) -->
+  <dialog id="dialog" class="sheet panel" aria-labelledby="dialogTitle"><button class="modal-close" data-close aria-label="Close">×</button><div id="dialogBody"></div></dialog>
+  <dialog id="askDialog" class="sheet panel small"><div id="askBody"></div></dialog>
+
   <div id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script src="js/store.js?v=6"></script>
-  <script src="js/realism.js?v=6"></script>
-  <script src="js/scene-street.js?v=6"></script>
-  <script src="js/scene-restaurant.js?v=6"></script>
-  <script src="js/furniture.js?v=6"></script>
-  <script src="js/food3d.js?v=6"></script>
-  <script src="js/food-western.js?v=6"></script>
-  <script src="js/food-local.js?v=6"></script>
-  <script src="js/app-scene.js?v=6"></script>
-  <script src="js/app-ui.js?v=6"></script>
+  <script src="js/store.js?v=7"></script>
+  <script src="js/realism.js?v=7"></script>
+  <script src="js/scene-street.js?v=7"></script>
+  <script src="js/scene-restaurant.js?v=7"></script>
+  <script src="js/furniture.js?v=7"></script>
+  <script src="js/scene-floors.js?v=7"></script>
+  <script src="js/food3d.js?v=7"></script>
+  <script src="js/food-western.js?v=7"></script>
+  <script src="js/food-local.js?v=7"></script>
+  <script src="js/app-scene.js?v=7"></script>
+  <script src="js/app-ui.js?v=7"></script>
+  <script src="js/app-account.js?v=7"></script>
   <script>
     (function () {
       if (!window.THREE) {

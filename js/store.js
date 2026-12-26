@@ -5,10 +5,55 @@
    ========================================================= */
 (function () {
   const KEY = 'aramMakai.data.v1';
+  const SESSION = 'aramMakai.session';
   const DEFAULT_ADMIN_HASH = '0519ce27e47fd13fad1e1e15e17352143bec1875cf47e6d6477a1f0210f16f04';
+  const DAY = 86400000;
 
-  function today(offsetDays) {
-    const d = new Date();
+  /* allergens a dish can be marked with (admin > Menu) */
+  const ALLERGENS = {
+    gluten: 'Gluten', dairy: 'Dairy', egg: 'Egg', fish: 'Fish', shellfish: 'Shellfish',
+    peanut: 'Peanut', nuts: 'Tree nuts', soy: 'Soy', sesame: 'Sesame'
+  };
+  /* starting values, based on how each dish is usually made – the kitchen should check them */
+  const DISH_ALLERGENS = {
+    w1: ['gluten', 'dairy', 'egg'], w2: ['gluten', 'dairy', 'egg'], w3: ['gluten', 'dairy', 'egg'], w4: ['gluten', 'dairy', 'egg'],
+    w5: ['gluten', 'dairy', 'egg'], w6: ['gluten', 'dairy', 'egg'], w7: ['nuts', 'dairy', 'egg'], w8: ['gluten', 'dairy', 'egg'],
+    w9: ['gluten', 'dairy', 'soy'], w10: ['gluten', 'dairy', 'egg'], w11: ['fish', 'gluten', 'egg'], w12: ['gluten', 'dairy'],
+    w13: ['fish', 'gluten', 'dairy', 'egg'], w14: ['dairy'],
+    l1: ['gluten', 'egg', 'soy'], l2: ['gluten', 'soy'], l3: ['shellfish', 'peanut', 'egg', 'sesame'], l4: ['gluten', 'sesame'],
+    l5: ['fish', 'shellfish'], l6: [], l7: ['shellfish'], l8: ['fish'], l9: ['gluten', 'dairy', 'egg'], l10: ['dairy'],
+    l11: ['egg', 'soy'], l12: ['dairy']
+  };
+
+  /* floors, bottom to top. style: indoor = a room, rooftop = open-air deck */
+  function defaultFloors() {
+    return [
+      { id: 'f1', name: 'Ground Floor', style: 'indoor' },
+      { id: 'f2', name: 'First Floor', style: 'indoor' },
+      { id: 'f3', name: 'Rooftop', style: 'rooftop' }
+    ];
+  }
+  function upperTables() {
+    return [
+      { id: 't12', floor: 'f2', name: 'Table 12', seats: 2, shape: 'round', zone: 'Window', x: -7, z: 7, status: 'available' },
+      { id: 't13', floor: 'f2', name: 'Table 13', seats: 2, shape: 'round', zone: 'Window', x: 0, z: 7, status: 'available' },
+      { id: 't14', floor: 'f2', name: 'Table 14', seats: 2, shape: 'round', zone: 'Window', x: 7, z: 7, status: 'available' },
+      { id: 't15', floor: 'f2', name: 'Table 15', seats: 4, shape: 'square', zone: 'Lounge', x: -7, z: 0, status: 'available' },
+      { id: 't16', floor: 'f2', name: 'Table 16', seats: 6, shape: 'round', zone: 'Lounge', x: 0, z: 0, status: 'available' },
+      { id: 't17', floor: 'f2', name: 'Table 17', seats: 4, shape: 'square', zone: 'Lounge', x: 7, z: 0, status: 'available' },
+      { id: 't18', floor: 'f2', name: 'Family Table', seats: 10, shape: 'long', zone: 'Private', x: 4, z: -7.5, status: 'available' },
+      { id: 't19', floor: 'f3', name: 'Table 19', seats: 2, shape: 'round', zone: 'Street view', x: -8, z: 8, status: 'available' },
+      { id: 't20', floor: 'f3', name: 'Table 20', seats: 2, shape: 'round', zone: 'Street view', x: 0, z: 8, status: 'available' },
+      { id: 't21', floor: 'f3', name: 'Table 21', seats: 2, shape: 'round', zone: 'Street view', x: 8, z: 8, status: 'available' },
+      { id: 't22', floor: 'f3', name: 'Table 22', seats: 4, shape: 'round', zone: 'Under the stars', x: -5, z: 0.5, status: 'available' },
+      { id: 't23', floor: 'f3', name: 'Table 23', seats: 4, shape: 'round', zone: 'Under the stars', x: 5, z: 0.5, status: 'available' },
+      { id: 't24', floor: 'f3', name: 'Table 24', seats: 6, shape: 'long', zone: 'Under the stars', x: 3, z: -7, status: 'available' }
+    ];
+  }
+
+  /* local date as yyyy-mm-dd: today, today + offsetDays, or the day of a timestamp */
+  function today(offsetDays, from) {
+    const d = from ? new Date(from) : new Date();
     d.setDate(d.getDate() + (offsetDays || 0));
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -25,11 +70,13 @@
         phone: '+60 84-xxx xxx',
         openHours: '5:00 PM – 11:30 PM, daily',
         timeSlots: ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00'],
+        refundDays: 14, // cancel within this many days of booking for a full refund
         deposit: 20,
         serviceCharge: 10,
-        sst: 6,
-        adminHash: DEFAULT_ADMIN_HASH // the password itself is never stored, only its salted SHA-256
+        sst: 6
       },
+
+      floors: defaultFloors(),
 
       /* x / z are metres from the centre of the dining room
          (x: -11..11 left/right, z: -11..11 back/front, front = entrance) */
@@ -45,7 +92,7 @@
         { id: 't9', name: 'Table 9', seats: 4, shape: 'square', zone: 'Window', x: 8, z: 1, status: 'available' },
         { id: 't10', name: 'Table 10', seats: 4, shape: 'square', zone: 'Window', x: 8, z: -4.5, status: 'closed' },
         { id: 't11', name: 'Longhouse Table', seats: 8, shape: 'long', zone: 'VIP', x: 0, z: -8, status: 'available' }
-      ],
+      ].map(t => Object.assign({ floor: 'f1' }, t)).concat(upperTables()),
 
       /* model = which 3D model to build (see food3d.js) */
       menu: [
@@ -78,7 +125,7 @@
         { id: 'l10', cuisine: 'local', course: 'Drink', name: 'Teh C Peng Special', price: 7, model: 'tea3', desc: 'Three-layer iced tea: gula apong, evaporated milk, tea.', available: true },
         { id: 'l11', cuisine: 'local', course: 'Main', name: 'Nasi Goreng Dabai', price: 16, model: 'friedrice', desc: 'Fried rice with Sibu’s famous dabai fruit.', available: true },
         { id: 'l12', cuisine: 'local', course: 'Dessert', name: 'Gula Apong Ice Cream', price: 8, model: 'icecream', desc: 'Nipah palm sugar ice cream, two scoops.', available: true }
-      ],
+      ].map(m => Object.assign(m, { allergens: DISH_ALLERGENS[m.id] })),
 
       sets: [
         { id: 'WA', code: 'A', cuisine: 'western', name: 'Sweet Tooth', price: 45, items: ['w2', 'w7', 'w14'], desc: 'Strawberry shortcake, macarons and a latte.' },
@@ -104,8 +151,16 @@
           lines: [{ kind: 'set', id: 'WB', qty: 2 }],
           subtotal: 170, total: 196.35, payment: 'Online (demo)', status: 'pending', createdAt: Date.now() - 3600000
         }
-      ]
+      ],
+
+      users: [adminUser(DEFAULT_ADMIN_HASH)],
+      feedback: []
     };
+  }
+
+  /* the owner account; 'aram-makai:' is the salt the first version of the site used */
+  function adminUser(hash) {
+    return { id: 'u-admin', role: 'admin', name: 'Restaurant Admin', login: 'admin', phone: '', algo: 'sha256', salt: 'aram-makai:', hash, active: true, allergies: [], createdAt: Date.now() };
   }
 
   /* ---------- load / save ---------- */
@@ -121,22 +176,39 @@
       cache = defaults();
       persist();
     }
-    // browsers that still have the old demo PIN get the new admin password
-    const st = cache.settings || (cache.settings = {});
-    if (!st.adminHash && (st.adminPin == null || String(st.adminPin) === '1234')) {
-      st.adminHash = DEFAULT_ADMIN_HASH; delete st.adminPin;
-      try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ }
-    }
-    // older saved menus: Kampua gets its red char siu sauce description
-    const kp = (cache.menu || []).find(m => m.id === 'l2');
-    if (kp && kp.desc === 'Sibu Foochow signature noodles tossed in shallot oil.') {
-      kp.desc = 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.'; kp.opts = { style: 'kampua' };
-      try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ }
-    }
+    if (upgrade(cache)) { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ } }
     return cache;
   }
 
-  /* ---------- admin password (salted SHA-256) ---------- */
+  /* bring data saved by older versions of the site up to date; returns true if anything changed */
+  function upgrade(d) {
+    let changed = false;
+    const st = d.settings || (d.settings = {});
+    if (!Array.isArray(d.users)) { // single admin password -> user accounts
+      let hash = st.adminHash;
+      if (!hash) hash = st.adminPin == null || String(st.adminPin) === '1234' ? DEFAULT_ADMIN_HASH : sha256('aram-makai:' + st.adminPin);
+      d.users = [adminUser(hash)]; delete st.adminHash; delete st.adminPin; changed = true;
+    }
+    if (!Array.isArray(d.feedback)) { d.feedback = []; changed = true; }
+    if (!Array.isArray(d.reservations)) { d.reservations = []; changed = true; }
+    if (st.refundDays == null) { st.refundDays = 14; changed = true; }
+    if (!Array.isArray(d.floors) || !d.floors.length) { // one room -> several floors
+      d.floors = defaultFloors();
+      d.tables.forEach(t => { t.floor = t.floor || 'f1'; });
+      upperTables().forEach(t => { if (!d.tables.some(x => x.id === t.id)) d.tables.push(t); });
+      d.menu.forEach(m => { if (m.allergens === undefined && DISH_ALLERGENS[m.id]) m.allergens = DISH_ALLERGENS[m.id].slice(); });
+      changed = true;
+    }
+    d.tables.forEach(t => { if (!d.floors.some(f => f.id === t.floor)) { t.floor = d.floors[0].id; changed = true; } });
+    // Kampua gets its red char siu sauce description
+    const kp = d.menu.find(m => m.id === 'l2');
+    if (kp && kp.desc === 'Sibu Foochow signature noodles tossed in shallot oil.') {
+      kp.desc = 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.'; kp.opts = { style: 'kampua' }; changed = true;
+    }
+    return changed;
+  }
+
+  /* ---------- passwords ---------- */
   function sha256(text) { // small pure-JS version, used when crypto.subtle is unavailable (e.g. opened as a file)
     const rr = (v, n) => (v >>> n) | (v << (32 - n)), K = [], H = [];
     for (let c = 2, p = 0; p < 64; c++) {
@@ -161,15 +233,100 @@
     }
     return H.map(h => ('00000000' + (h >>> 0).toString(16)).slice(-8)).join('');
   }
-  async function hashPassword(pw) {
-    const text = 'aram-makai:' + pw;
-    try {
-      if (window.crypto && crypto.subtle) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-      }
-    } catch (e) { /* fall back below */ }
-    return sha256(text);
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function hashWith(algo, salt, pw) {
+    if (algo === 'sha256') return sha256(salt + pw);
+    if (!(window.crypto && crypto.subtle)) throw new Error('This browser cannot check passwords here. Open the site through its https:// address.');
+    const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 150000 }, key, 256));
+  }
+  async function setPassword(user, pw) {
+    const canPbkdf2 = !!(window.crypto && crypto.subtle);
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer), algo = canPbkdf2 ? 'pbkdf2' : 'sha256';
+    const hash = await hashWith(algo, salt, pw);
+    Object.assign(user, { algo, salt, hash });
+  }
+
+  /* ---------- users and sessions ----------
+     roles: customer, staff, admin. Everything is checked in the browser only,
+     so this keeps honest people in the right place but is not real security. */
+  const isStaff = u => !!u && (u.role === 'staff' || u.role === 'admin');
+  const normLogin = v => String(v || '').trim().toLowerCase();
+  const userByLogin = login => load().users.find(u => normLogin(u.login) === normLogin(login)) || null;
+  function user(id) { return load().users.find(u => u.id === id) || null; }
+
+  function currentUser() {
+    let id = null;
+    try { id = sessionStorage.getItem(SESSION) || localStorage.getItem(SESSION); } catch (e) { /* ignore */ }
+    const u = id && user(id);
+    return u && u.active !== false ? u : null;
+  }
+  function startSession(u) { // staff are signed out when the tab closes, customers stay signed in
+    logout();
+    try { (isStaff(u) ? sessionStorage : localStorage).setItem(SESSION, u.id); } catch (e) { /* ignore */ }
+    const live = user(u.id); if (live) live.lastLogin = Date.now(); // the data may have been reloaded meanwhile
+    persist();
+  }
+  function logout() { try { sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); } catch (e) { /* ignore */ } }
+
+  /* side: 'customer' or 'staff' – which login form was used. Returns { user } or { error } */
+  async function login(loginId, pw, side) {
+    const u = userByLogin(loginId);
+    const wrong = { error: side === 'staff' ? 'Wrong username or password.' : 'Wrong email or password.' };
+    if (!u || !u.hash) return wrong;
+    try { if (await hashWith(u.algo, u.salt, pw) !== u.hash) return wrong; } catch (e) { return { error: e.message }; }
+    if (u.active === false) return { error: 'This account has been turned off. Please contact the restaurant.' };
+    if (side === 'staff' && !isStaff(u)) return { error: 'That is a customer account. Use the customer login instead.' };
+    if (side === 'customer' && isStaff(u)) return { error: 'That is a staff account. Use the staff login instead.' };
+    startSession(u);
+    return { user: u };
+  }
+
+  /* create an account; f = { role, name, login, phone, password, allergies } */
+  async function addUser(f) {
+    const name = String(f.name || '').trim(), loginId = String(f.login || '').trim(), role = f.role || 'customer';
+    if (name.length < 2) return { error: 'Please enter a name.' };
+    if (role === 'customer' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginId)) return { error: 'Please enter a valid email address.' };
+    if (role !== 'customer' && !/^[A-Za-z0-9._@-]{3,}$/.test(loginId)) return { error: 'Username needs at least 3 letters or numbers, without spaces.' };
+    if (userByLogin(loginId)) return { error: role === 'customer' ? 'There is already an account with this email.' : 'That username is taken.' };
+    if (String(f.password || '').length < 6) return { error: 'Password must be at least 6 characters.' };
+    const u = { id: 'u-' + uid('').toLowerCase() + Date.now().toString(36), role, name, login: loginId, phone: String(f.phone || '').trim(), active: true, allergies: f.allergies || [], createdAt: Date.now() };
+    try { await setPassword(u, f.password); } catch (e) { return { error: e.message }; }
+    if (userByLogin(loginId)) return { error: 'That login was just taken.' };
+    load().users.push(u); persist();
+    return { user: u };
+  }
+
+  /* ---------- allergens ---------- */
+  const allergenNames = keys => (keys || []).map(k => ALLERGENS[k]).filter(Boolean);
+  /* allergens in a dish or set. known = false when the kitchen has not filled them in yet */
+  function allergensOf(kind, id) {
+    const list = kind === 'set' ? ((set(id) || {}).items || []).map(item) : [item(id)];
+    const keys = new Set(); let known = true;
+    list.filter(Boolean).forEach(i => { if (Array.isArray(i.allergens)) i.allergens.forEach(k => keys.add(k)); else known = false; });
+    return { keys: Object.keys(ALLERGENS).filter(k => keys.has(k)), known };
+  }
+
+  /* ---------- cancelling and refunds ---------- */
+  const isPaid = r => r.paid != null ? !!r.paid : !/restaurant/i.test(r.payment || 'restaurant'); // online payments (demo)
+  const diningTime = r => new Date(r.date + 'T' + r.time).getTime();
+  function cancelInfo(r, now) {
+    now = now || Date.now();
+    const days = Number(load().settings.refundDays) || 0, deadline = (r.createdAt || 0) + days * DAY;
+    const open = (r.status === 'pending' || r.status === 'confirmed') && now < diningTime(r);
+    const inWindow = now <= deadline;
+    return { days, deadline, inWindow, canCancel: open, paid: isPaid(r), refund: open && isPaid(r) && inWindow ? Number(r.total) || 0 : 0 };
+  }
+  /* by: 'customer' follows the refund window; 'staff' (the restaurant cancels) always refunds what was paid */
+  function cancelBooking(id, by) {
+    const r = load().reservations.find(x => x.id === id);
+    if (!r || r.status === 'cancelled') return null;
+    const info = cancelInfo(r);
+    if (by === 'customer' && !info.canCancel) return null;
+    const amount = by === 'staff' ? (isPaid(r) ? Number(r.total) || 0 : 0) : info.refund;
+    Object.assign(r, { status: 'cancelled', cancelledAt: Date.now(), cancelledBy: by, refund: { amount, status: amount > 0 ? 'due' : 'none' } });
+    persist();
+    return r;
   }
 
   function persist() {
@@ -179,7 +336,8 @@
 
   function save(data) { cache = data || cache; persist(); }
 
-  function reset() { cache = defaults(); persist(); return cache; }
+  /* back to the demo menu, floors, sets, settings and bookings; user accounts are kept */
+  function reset() { const users = load().users; cache = defaults(); cache.users = users; persist(); return cache; }
 
   const listeners = [];
   function onChange(fn) { listeners.push(fn); }
@@ -207,6 +365,7 @@
 
   function item(id) { return load().menu.find(m => m.id === id) || null; }
   function set(id) { return load().sets.find(s => s.id === id) || null; }
+  function floor(id) { return load().floors.find(f => f.id === id) || null; }
   function table(id) { return load().tables.find(t => t.id === id) || null; }
 
   function money(n) { return 'RM ' + (Number(n) || 0).toFixed(2); }
@@ -229,5 +388,7 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { load, save, reset, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, hashPassword, _sha256: sha256 };
+  window.AMStore = { load, save, reset, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
+    ALLERGENS, allergenNames, allergensOf, cancelInfo, cancelBooking, isPaid, diningTime,
+    user, currentUser, login, logout, addUser, setPassword, checkPassword: async (u, pw) => await hashWith(u.algo, u.salt, pw) === u.hash, isStaff, userByLogin, _sha256: sha256 };
 })();
