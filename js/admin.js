@@ -31,6 +31,7 @@
     const u = me(); if (!u) return;
     $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden');
     document.querySelectorAll('#nav [data-owner]').forEach(b => b.classList.toggle('hidden', u.role !== 'admin'));
+    known = new Set(A.data().reservations.map(r => r.id));
     $('#whoami').textContent = `${u.name} · ${u.role === 'admin' ? 'Owner' : 'Staff'}`;
     go(A.current);
   }
@@ -61,7 +62,16 @@
   $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.page); });
 
   // bookings made on the customer site in another tab appear live
-  S.onChange((d, src) => { if (src === 'remote' && !$('#shell').classList.contains('hidden') && ['dash', 'res', 'feedback'].includes(A.current)) go(A.current); });
+  let known = null; // booking codes already announced
+  S.onChange((d, src) => {
+    if (src !== 'remote' || $('#shell').classList.contains('hidden')) return;
+    const fresh = d.reservations.filter(r => known && !known.has(r.id));
+    known = new Set(d.reservations.map(r => r.id));
+    if (fresh.length) A.toast(fresh.length > 1 ? `${fresh.length} new bookings` : `New booking ${fresh[0].id} from ${fresh[0].name}`);
+    const typing = document.activeElement;
+    if (!['dash', 'res', 'feedback'].includes(A.current) || (typing && typing.tagName === 'TEXTAREA')) return; // do not wipe a reply being written
+    if (typing && typing.id === 'rq') rerenderKeepFocus('#rq'); else { const y = window.scrollY; go(A.current); window.scrollTo(0, y); }
+  });
 
   /* ---------- dashboard ---------- */
   A.pages.dash = function (el) {
@@ -93,12 +103,12 @@
   let filt = { q: '', date: '', status: '' };
   A.pages.res = function (el) {
     const d = A.data();
-    let list = d.reservations.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    let list = d.reservations.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // newest booking on top
     if (filt.date) list = list.filter(r => r.date === filt.date);
     if (filt.status) list = list.filter(r => r.status === filt.status);
     if (filt.q) { const q = filt.q.toLowerCase(); list = list.filter(r => (r.id + r.name + r.phone + (r.email || '')).toLowerCase().includes(q)); }
     el.innerHTML = `
-      <div class="page-head"><div><h1>Reservations</h1><p>${d.reservations.length} total · change table, status or remove a booking</p></div>
+      <div class="page-head"><div><h1>Reservations</h1><p>${d.reservations.length} total, newest first. Change the table or status, or remove a booking.</p></div>
         <div class="toolbar">
           <input type="search" id="rq" placeholder="Search name, phone, code" value="${esc(filt.q)}">
           <input type="date" id="rd" value="${esc(filt.date)}">

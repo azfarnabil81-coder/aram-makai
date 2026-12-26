@@ -254,7 +254,7 @@
     const v = Object.fromEntries(new FormData(f).entries());
     if (!v.name || v.name.trim().length < 2) { err.textContent = 'Please enter your name.'; return; }
     if (!/^[0-9+\-\s]{8,20}$/.test(v.phone || '')) { err.textContent = 'Please enter a valid phone number.'; return; }
-    data = S.load();
+    S.refresh(); data = S.load();
     const tb = S.table(st.tableId), me = S.currentUser();
     if (!tb || tb.status === 'closed') { err.textContent = 'Sorry, this table is no longer available. Please choose another.'; return; }
     if (!slotOpen(st.date, st.time)) { err.textContent = 'That time has already passed. Please choose a later one.'; return; }
@@ -356,11 +356,15 @@
     };
 
     // admin edits in another tab show up live
+    let layoutKey = JSON.stringify([data.floors, data.tables]), infoKey = layoutKey + JSON.stringify([data.menu, data.sets, data.settings]);
     S.onChange((d, src) => {
       if (src !== 'remote') return;
       data = d;
+      const layout = JSON.stringify([d.floors, d.tables]), info = layout + JSON.stringify([d.menu, d.sets, d.settings]);
+      if (info === infoKey) { refreshTables(); return; } // only bookings, users or reviews changed
+      infoKey = info;
       const gone = st.tableId && !S.table(st.tableId); // the owner removed the table this guest is sitting at
-      V.setLayout(d); V.showFloor(st.floor = V.getFloor());
+      if (layout !== layoutKey) { layoutKey = layout; V.setLayout(d); V.showFloor(st.floor = V.getFloor()); }
       if (gone) {
         st.tableId = null; st.preview = null; justBooked = false;
         $('#checkout').classList.add('hidden'); $('#dishCaption').classList.add('hide');

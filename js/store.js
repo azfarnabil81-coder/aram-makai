@@ -165,18 +165,24 @@
 
   /* ---------- load / save ---------- */
   let cache = null;
+  let seen = null; // the saved text this page last read or wrote
+
+  function write() {
+    const text = JSON.stringify(cache);
+    try { localStorage.setItem(KEY, text); seen = text; } catch (e) { console.warn('Could not save', e); }
+  }
 
   function load() {
     if (cache) return cache;
     try {
       const raw = localStorage.getItem(KEY);
-      cache = raw ? JSON.parse(raw) : null;
+      cache = raw ? JSON.parse(raw) : null; seen = raw;
     } catch (e) { cache = null; }
     if (!cache || !cache.tables || !cache.menu) {
       cache = defaults();
       persist();
     }
-    if (upgrade(cache)) { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { /* ignore */ } }
+    if (upgrade(cache)) write();
     return cache;
   }
 
@@ -262,7 +268,7 @@
     return u && u.active !== false ? u : null;
   }
   function startSession(u) { // staff are signed out when the tab closes, customers stay signed in
-    logout();
+    refresh(); logout();
     try { (isStaff(u) ? sessionStorage : localStorage).setItem(SESSION, u.id); } catch (e) { /* ignore */ }
     const live = user(u.id); if (live) live.lastLogin = Date.now(); // the data may have been reloaded meanwhile
     persist();
@@ -292,6 +298,7 @@
     if (String(f.password || '').length < 6) return { error: 'Password must be at least 6 characters.' };
     const u = { id: 'u-' + uid('').toLowerCase() + Date.now().toString(36), role, name, login: loginId, phone: String(f.phone || '').trim(), active: true, allergies: f.allergies || [], createdAt: Date.now() };
     try { await setPassword(u, f.password); } catch (e) { return { error: e.message }; }
+    refresh();
     if (userByLogin(loginId)) return { error: 'That login was just taken.' };
     load().users.push(u); persist();
     return { user: u };
@@ -319,6 +326,7 @@
   }
   /* by: 'customer' follows the refund window; 'staff' (the restaurant cancels) always refunds what was paid */
   function cancelBooking(id, by) {
+    refresh();
     const r = load().reservations.find(x => x.id === id);
     if (!r || r.status === 'cancelled') return null;
     const info = cancelInfo(r);
@@ -330,7 +338,7 @@
   }
 
   function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { console.warn('Could not save', e); }
+    write();
     listeners.forEach(fn => { try { fn(cache, 'local'); } catch (e) { console.error(e); } });
   }
 
@@ -343,12 +351,35 @@
   function onChange(fn) { listeners.push(fn); }
 
   // other tab (e.g. admin) changed the data -> reload
-  window.addEventListener('storage', e => {
-    if (e.key !== KEY) return;
-    cache = null;
-    const d = load();
-    listeners.forEach(fn => { try { fn(d, 'remote'); } catch (err) { console.error(err); } });
-  });
+  window.addEventListener('storage', e => { if (e.key === KEY) refresh(); });
+  /* A page that was asleep, or came back with the browser's Back button, never got that message.
+     Without catching up it would show an old list, and its next save would wipe newer bookings. */
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  /* take in what another page saved; returns true if there was anything new */
+  function refresh() {
+    let raw = null, fresh = null;
+    try { raw = localStorage.getItem(KEY); if (!cache || !raw || raw === seen) return false; fresh = JSON.parse(raw); } catch (e) { return false; }
+    if (!fresh || !fresh.tables || !fresh.menu) return false;
+    seen = raw; upgrade(fresh); merge(cache, fresh);
+    listeners.forEach(fn => { try { fn(cache, 'remote'); } catch (err) { console.error(err); } });
+    return true;
+  }
+  /* copy b into a but keep a's objects (matched by id), so a form that is open keeps editing the live record */
+  function merge(a, b) {
+    Object.keys(a).forEach(k => { if (!(k in b)) delete a[k]; });
+    Object.keys(b).forEach(k => {
+      const old = a[k], now = b[k];
+      if (Array.isArray(old) && Array.isArray(now) && now.concat(old).every(x => x && typeof x === 'object' && x.id)) {
+        const byId = new Map(old.map(x => [x.id, x]));
+        old.splice(0, old.length, ...now.map(x => { const o = byId.get(x.id); return o ? merge(o, x) : x; }));
+      } else if (old && now && typeof old === 'object' && typeof now === 'object' && !Array.isArray(old) && !Array.isArray(now)) merge(old, now);
+      else a[k] = now;
+    });
+    return a;
+  }
 
   /* ---------- helpers ---------- */
   function toMin(t) { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
@@ -388,7 +419,7 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { load, save, reset, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
+  window.AMStore = { load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
     ALLERGENS, allergenNames, allergensOf, cancelInfo, cancelBooking, isPaid, diningTime,
     user, currentUser, login, logout, addUser, setPassword, checkPassword: async (u, pw) => await hashWith(u.algo, u.salt, pw) === u.hash, isStaff, userByLogin, _sha256: sha256 };
 })();
