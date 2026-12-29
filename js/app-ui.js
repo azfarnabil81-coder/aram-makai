@@ -23,9 +23,9 @@
   const PHOTOS = window.AMPhotos || {}; // real dish photos, listed in js/photos.js
 
   /* closed days, and today's times that have already gone by, cannot be booked */
-  function slotOpen(date, time) { return S.isOpenOn(date) && S.diningTime({ date, time }) > Date.now(); }
+  function slotOpen(date, time) { return S.slotsOn(date).includes(time) && S.diningTime({ date, time }) > Date.now(); }
   function fixDate() {
-    const slots = data.settings.timeSlots || [], first = slots.some(s => slotOpen(S.today(0), s)) ? S.today(0) : S.nextOpenDay(S.today(1));
+    const first = S.slotsOn(S.today(0)).some(s => slotOpen(S.today(0), s)) ? S.today(0) : S.nextOpenDay(S.today(1));
     if (!st.date || st.date < first) st.date = first;
     if (!S.isOpenOn(st.date)) {
       const closed = S.DAYS[new Date(st.date + 'T00:00').getDay()]; st.date = S.nextOpenDay(st.date);
@@ -54,7 +54,7 @@
   }
   function renderTimes() {
     const time = $('#fTime');
-    const slots = data.settings.timeSlots || [];
+    const slots = S.slotsOn(st.date); // Friday has morning times too
     const open = slots.filter(s => slotOpen(st.date, s));
     if (!open.includes(st.time)) st.time = open.includes('19:00') ? '19:00' : open[0] || slots[0] || '19:00';
     time.innerHTML = slots.map(s => `<option value="${s}" ${s === st.time ? 'selected' : ''} ${open.includes(s) ? '' : 'disabled'}>${s}</option>`).join('');
@@ -281,7 +281,7 @@
     const tb = S.table(st.tableId), me = S.currentUser();
     if (!tb || tb.status === 'closed') { err.textContent = 'Sorry, this table is no longer available. Please choose another.'; return; }
     if (!S.isOpenOn(st.date)) { err.textContent = 'Sorry, we are closed on that day. Please choose another date.'; return; }
-    if (!slotOpen(st.date, st.time)) { err.textContent = 'That time has already passed. Please choose a later one.'; return; }
+    if (!slotOpen(st.date, st.time)) { err.textContent = 'That time is no longer available. Please choose another one.'; return; }
     if (S.bookingFor(st.tableId, st.date, st.time)) { err.textContent = 'Sorry, this table was just booked. Please choose another.'; return; }
     const sub = subtotal(), tot = S.totals(sub);
     const r = {

@@ -273,7 +273,7 @@
 
   /* ================= settings ================= */
   A.pages.settings = function (el) {
-    const d = A.data(), s = d.settings;
+    const d = A.data(), s = d.settings, m = s.morning || {};
     el.innerHTML = `
       <div class="page-head"><div><h1>Settings</h1><p>Restaurant details, booking times and charges.</p></div></div>
       <div class="panel card">
@@ -295,12 +295,16 @@
             <small class="note">Customers cannot book on a day that is not ticked.</small></div>
           <label class="fld">Opens<input id="sopen" type="time" value="${esc(s.openTime)}"></label>
           <label class="fld">Closes<input id="sclose" type="time" value="${esc(s.closeTime)}"></label>
+          <div class="fld full">Also open in the morning on<div class="checks" id="smdays">${[1, 2, 3, 4, 5, 6, 0].map(n => `<label><input type="checkbox" value="${n}" ${(m.days || []).includes(n) ? 'checked' : ''}>${S.DAYS[n]}</label>`).join('')}</div></div>
+          <label class="fld">Morning opens<input id="smopen" type="time" value="${esc(m.openTime || '09:00')}"></label>
+          <label class="fld">Morning closes<input id="smclose" type="time" value="${esc(m.closeTime || '12:00')}"></label>
         </div>
       </div>
       <div class="panel card">
         <h3>Bookings &amp; charges</h3>
         <div class="grid3">
           <label class="fld full">Time slots (comma separated, 24h)<input id="sslots" value="${esc((s.timeSlots || []).join(', '))}"></label>
+          <label class="fld full">Morning time slots<input id="smslots" value="${esc((m.timeSlots || []).join(', '))}"></label>
           <label class="fld">Service charge %<input id="ssvc" type="number" min="0" max="30" value="${s.serviceCharge}"></label>
           <label class="fld">SST %<input id="ssst" type="number" min="0" max="20" value="${s.sst}"></label>
           <label class="fld">Full refund if cancelled within (days of booking)<input id="sref" type="number" min="0" max="365" value="${s.refundDays}"></label>
@@ -313,14 +317,19 @@
         <div class="toolbar"><button class="btn" id="sexport">Export backup (.json)</button><button class="btn danger" id="sreset">Reset demo data</button></div>
       </div>`;
     $('#ssave').addEventListener('click', () => {
-      const slots = $('#sslots').value.split(',').map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, '0'));
+      const times = id => $(id).value.split(',').map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, '0'));
+      const ticked = id => [...$(id).querySelectorAll('input:checked')].map(x => +x.value);
+      const slots = times('#sslots'), early = times('#smslots');
       if (!slots.length) { A.toast('Add at least one time slot, like 19:00'); return; }
-      const days = [...$('#sdays').querySelectorAll('input:checked')].map(x => +x.value);
+      const days = ticked('#sdays'), earlyDays = ticked('#smdays'), shut = earlyDays.find(n => !days.includes(n));
       if (!days.length) { A.toast('Tick at least one opening day'); return; }
+      if (shut != null) { A.toast(`Tick ${S.DAYS[shut]} under Open on too, or untick its morning`); return; }
+      if (earlyDays.length && !early.length) { A.toast('Add at least one morning time slot, like 09:00'); return; }
       Object.assign(s, {
         name: $('#sname').value.trim() || s.name, phone: $('#sphone').value.trim(), address: $('#saddr').value.trim(),
         email: $('#smail').value.trim(), directions: $('#sdir').value.trim(), mapPlace: $('#smap').value.trim(), openDays: days, openTime: $('#sopen').value || s.openTime, closeTime: $('#sclose').value || s.closeTime,
         tagline: $('#stag').value.trim(), timeSlots: slots,
+        morning: { days: earlyDays, openTime: $('#smopen').value || '09:00', closeTime: $('#smclose').value || '12:00', timeSlots: early },
         serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0),
         refundDays: Math.max(0, Math.min(365, Math.round(+$('#sref').value || 0)))
       });

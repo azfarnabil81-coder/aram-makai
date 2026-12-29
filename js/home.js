@@ -30,17 +30,17 @@
   }
 
   function renderVisit() {
-    const today = S.today(0), day = new Date(today + 'T00:00').getDay(), hours = `${S.clock(cfg.openTime)} to ${S.clock(cfg.closeTime)}`;
+    const today = S.today(0), weekday = d => new Date(d + 'T00:00').getDay(), day = weekday(today);
     $('#hours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => {
-      const open = (cfg.openDays || []).includes(d);
-      return `<tr class="${d === day ? 'now' : ''}${open ? '' : ' shut'}"><th scope="row">${S.DAYS[d]}${d === day ? '<small>Today</small>' : ''}</th><td>${open ? esc(hours) : 'Closed'}</td></tr>`;
+      const open = S.sessions(d);
+      return `<tr class="${d === day ? 'now' : ''}${open.length ? '' : ' shut'}"><th scope="row">${S.DAYS[d]}${d === day ? '<small>Today</small>' : ''}</th><td>${open.map(x => esc(S.span(x))).join('<br>') || 'Closed'}</td></tr>`;
     }).join('');
-    const last = (cfg.timeSlots || []).slice().sort().pop();
-    $('#lastTable').textContent = last ? `Dinner only. The last table is at ${S.clock(last)}.` : '';
+    const lastOf = slots => (slots || []).slice().sort().pop(), last = lastOf(cfg.timeSlots), m = cfg.morning || {}, early = (m.days || []).filter(d => S.sessions(d).length), lastEarly = early.length && lastOf(m.timeSlots);
+    $('#lastTable').textContent = !last ? '' : lastEarly ? `The last table is at ${S.clock(last)}, and at ${S.clock(lastEarly)} on ${S.daysText(early)} morning.` : `Dinner only. The last table is at ${S.clock(last)}.`;
 
-    const next = S.nextOpenDay(today), slotsLeft = (cfg.timeSlots || []).some(t => S.diningTime({ date: today, time: t }) > Date.now());
-    const later = S.nextOpenDay(S.today(1)), dayName = d => d === S.today(1) ? 'tomorrow' : 'on ' + S.DAYS[new Date(d + 'T00:00').getDay()];
-    $('#today').textContent = !(cfg.openDays || []).length ? '' : next === today && slotsLeft ? `Open tonight, ${hours}` : `${next === today ? 'No more tables tonight.' : 'Closed today.'} We open again ${dayName(later)} at ${S.clock(cfg.openTime)}.`;
+    const left = S.sessions(day).filter(x => x.timeSlots.some(t => S.diningTime({ date: today, time: t }) > Date.now())); // sessions that can still be booked today
+    const later = S.nextOpenDay(S.today(1)), dayName = d => d === S.today(1) ? 'tomorrow' : 'on ' + S.DAYS[weekday(d)];
+    $('#today').textContent = !(cfg.openDays || []).length ? '' : left.length ? `Open ${S.toMin(left[0].openTime) < 17 * 60 ? 'today' : 'tonight'}, ${left.map(S.span).join(' and ')}` : `${S.isOpenOn(today) ? 'No more tables tonight.' : 'Closed today.'} We open again ${dayName(later)} at ${S.clock(S.sessions(weekday(later))[0].openTime)}.`;
 
     const place = cfg.address, query = encodeURIComponent(cfg.mapPlace || place);
     $('#address').textContent = place; $('#directions').textContent = cfg.directions || '';

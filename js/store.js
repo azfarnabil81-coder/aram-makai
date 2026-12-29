@@ -35,11 +35,12 @@
   };
 
   /* contact details and opening hours every new visitor sees */
-  const ADDRESS = 'Pantaran Sibu Phase 2, 96000 Sibu, Sarawak';
+  const ADDRESS = 'Dataran Sibu Phase 2, 96000 Sibu, Sarawak';
   const DIRECTIONS = 'By the river at Sibu Town Square, near Sibu Central Market.', MAP_PLACE = 'Sibu Town Square Phase 2, Sibu, Sarawak';
   const PHONE = '+60 11-1439 9511', EMAIL = 'arammakai@gmail.com';
   const OPEN_DAYS = [2, 3, 4, 5, 6, 0]; // 0 = Sunday ... 6 = Saturday; closed on Monday
   const TIME_SLOTS = ['18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
+  const fridayMorning = () => ({ days: [5], openTime: '09:00', closeTime: '12:00', timeSlots: ['09:00', '09:30', '10:00', '10:30'] }); // on top of the evening
 
   /* floors, bottom to top. style: indoor = a room, rooftop = open-air deck */
   function defaultFloors() {
@@ -124,7 +125,7 @@
   /* ---------- default data ---------- */
   function defaults() {
     return {
-      rev: 3,
+      rev: 4,
       settings: {
         name: 'Aram Makai',
         tagline: 'Sarawak flavours under the Sibu night lights',
@@ -135,6 +136,7 @@
         openDays: OPEN_DAYS.slice(),
         openTime: '18:00', closeTime: '23:00',
         timeSlots: TIME_SLOTS.slice(),
+        morning: fridayMorning(), // a second session on some days
         refundDays: 14, // cancel within this many days of booking for a full refund
         deposit: 20,
         serviceCharge: 10,
@@ -288,6 +290,11 @@
       if (['+60 84-000 000', '+60 84-xxx xxx', ''].includes(st.phone || '')) st.phone = PHONE;
       if (['hello@arammakai.example', ''].includes(st.email || '')) st.email = EMAIL;
       d.rev = 3; changed = true;
+    }
+    if (d.rev < 4) { // the right name of the square, and the Friday morning session
+      if (st.address) st.address = st.address.replace('Pantaran Sibu', 'Dataran Sibu');
+      if (!st.morning) st.morning = fridayMorning();
+      d.rev = 4; changed = true;
     }
     // Kampua gets its red char siu sauce description
     const kp = d.menu.find(m => m.id === 'l2');
@@ -470,6 +477,16 @@
   /* ---------- opening hours ---------- */
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const isOpenOn = date => (load().settings.openDays || []).includes(new Date(date + 'T00:00').getDay());
+  /* the opening times on a weekday (0 = Sunday), earliest first. Friday has two: a morning and an evening */
+  function sessions(day) {
+    const s = load().settings, m = s.morning || {};
+    if (!(s.openDays || []).includes(day)) return [];
+    const list = [{ openTime: s.openTime, closeTime: s.closeTime, timeSlots: s.timeSlots || [] }];
+    if ((m.days || []).includes(day)) list.unshift({ openTime: m.openTime, closeTime: m.closeTime, timeSlots: m.timeSlots || [] });
+    return list;
+  }
+  const slotsOn = date => [...new Set(sessions(new Date(date + 'T00:00').getDay()).flatMap(x => x.timeSlots))];
+  const span = x => `${clock(x.openTime)} to ${clock(x.closeTime)}`;
   /* the first open day on or after a date (yyyy-mm-dd) */
   function nextOpenDay(date) {
     const from = new Date(date + 'T00:00').getTime();
@@ -480,13 +497,16 @@
   /* "Tuesday to Sunday", "Friday and Saturday", "Every day" */
   /* 2026-12-29 -> Tue, 29 Dec 2026 */
   function fmtDate(d) { try { return new Date(d + 'T00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
-  function openDaysText() {
-    const open = [1, 2, 3, 4, 5, 6, 0].map(d => (load().settings.openDays || []).includes(d) ? d : null), runs = [];
+  function daysText(days) {
+    const open = [1, 2, 3, 4, 5, 6, 0].map(d => (days || []).includes(d) ? d : null), runs = [];
     open.forEach((d, i) => { if (d == null) return; if (i && open[i - 1] != null) runs[runs.length - 1].push(d); else runs.push([d]); });
     if (runs.length === 1 && runs[0].length === 7) return 'Every day';
     return runs.map(r => r.length > 2 ? DAYS[r[0]] + ' to ' + DAYS[r[r.length - 1]] : r.map(d => DAYS[d]).join(' and ')).join(', ') || 'Closed';
   }
-  const hoursText = () => { const s = load().settings; return `${openDaysText()}, ${clock(s.openTime)} to ${clock(s.closeTime)}`; };
+  function hoursText() {
+    const s = load().settings, m = s.morning || {}, early = (m.days || []).filter(d => (s.openDays || []).includes(d));
+    return `${daysText(s.openDays)}, ${span(s)}` + (early.length ? `. ${daysText(early)} also ${span(m)}` : '');
+  }
 
   /* a table is taken if another active booking on that date is within 2 hours */
   function bookingFor(tableId, date, time, ignoreId) {
@@ -523,7 +543,7 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { COURSES, DAYS, isOpenOn, nextOpenDay, clock, openDaysText, hoursText, fmtDate, load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
+  window.AMStore = { COURSES, DAYS, isOpenOn, nextOpenDay, clock, sessions, slotsOn, span, daysText, hoursText, fmtDate, load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
     ALLERGENS, allergenNames, allergensOf, cancelInfo, cancelBooking, isPaid, diningTime,
     user, currentUser, login, logout, addUser, setPassword, checkPassword: async (u, pw) => await hashWith(u.algo, u.salt, pw) === u.hash, isStaff, userByLogin, _sha256: sha256 };
 })();
