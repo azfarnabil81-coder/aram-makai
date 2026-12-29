@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo credits · Aram Makai</title>
+  <meta name="theme-color" content="#07080d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/home.css?v=11">
+  <link rel="icon" type="image/webp" href="assets/logo.webp">
+</head>
+<body class="scrolled">
+  <header class="top">
+    <a class="brand" href="index.html"><span class="badge" role="img" aria-label="Aram Makai logo"></span><span>Aram Makai</span></a>
+    <a class="btn gold" style="margin: 0 0 0 auto" href="index.html#menu">Back to the menu</a>
+  </header>
+  <main class="credits">
+    <div class="wrap">
+      <h1>Photo credits</h1>
+      <p>Thank you to the photographers who share these pictures for free. They were taken in other kitchens, not at Aram Makai. Each one was cropped and made smaller for this website, and keeps its own licence.</p>
+      <ul class="credit-list" id="credits"></ul>
+    </div>
+  </main>
+  <footer class="wrap declaration" style="padding-bottom: 28px">
+    <p>This fictional restaurant website is developed to fulfill the requirements of group assignment for subject IMD318</p>
+  </footer>
+  <script src="js/store.js?v=11"></script>
+  <script src="js/photos.js?v=11"></script>
+  <script>
+    (function () {
+      const S = window.AMStore, esc = S.esc, P = window.AMPhotos;
+      const link = (url, text) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(text) + '</a>' : esc(text);
+      document.getElementById('credits').innerHTML = S.load().menu.filter(i => P[i.id]).map(i => {
+        const p = P[i.id];
+        return '<li><img src="assets/dishes/' + i.id + '.webp" width="92" height="69" loading="lazy" alt=""><div><b>' + esc(i.name) + '</b>' + link(p.page, p.title) + ' by ' + esc(p.by || 'unknown photographer') + ', ' + link(p.licUrl, p.lic) + '</div></li>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

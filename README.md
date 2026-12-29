@@ -9,7 +9,8 @@ A 3D table-booking website for **Aram Makai**, a Sarawak fine dining restaurant 
 Plain HTML + CSS + JavaScript with [Three.js](https://threejs.org) (loaded from a CDN, so an internet connection is needed).
 
 ## What it does
-- **Home page** (`index.html`) – about us, framed team portraits, the menu, map, opening hours and contact details.
+- **Home page** (`index.html`) – about us, the team in 3D picture frames that turn towards the mouse, the menu
+  with a real photo of every dish, map, opening hours, contact details and log in.
 - **Night street** (`reserve.html`) – scroll down a Sibu-style street (pole lamps, shophouses, string lights)
   and glide through the door of the restaurant.
 - **Choose a floor and table** – pick date, time and party size, switch between Ground Floor, First Floor
@@ -21,10 +22,11 @@ Plain HTML + CSS + JavaScript with [Three.js](https://threejs.org) (loaded from 
   on the menu, before adding a dish and at checkout; the kitchen sees them on the booking.
 - **Opening days** – closed days cannot be booked. The owner sets the days, hours, address and contact details in Settings.
 - **Checkout** – customer details, order summary with service charge and SST, booking code.
-- **Accounts** – customers sign up and log in with email; staff and the owner use the Staff tab.
+- **Accounts** – customers sign up and log in with email, and need to be logged in to book a table. Looking around in 3D
+  does not need an account. Staff and the owner use the Staff tab.
 - **My bookings** – booked-on and dining dates, cancel any time before the visit. Online payments are refunded
-  in full within 14 days of booking (the number of days is in Settings). Guests can find a booking with its
-  code and phone number.
+  in full within 14 days of booking (the number of days is in Settings). A booking can also be
+  found with its code and phone number.
 - **Reviews** – star rating and comment; the restaurant approves a review before it appears.
 - **Admin** (`admin.html`, login needed) – dashboard, reservations and refunds, feedback, floors with a drag-and-drop
   table plan, menu and allergens, Sets A–D, users and settings. Staff accounts only see the dashboard,
@@ -61,6 +63,9 @@ bookings and reviews exist only on the device where they were made. Payment opti
 | `js/scene-floors.js` | first floor, rooftop and stairs |
 | `js/furniture.js` | draped tables, rattan chairs, place settings, candles, pendant lamps |
 | `js/home.js`, `css/home.css` | home page |
+| `js/team3d.js` | the 3D picture frames on the home page |
+| `js/photos.js`, `assets/dishes/` | real dish photos with photographer and licence, listed on `credits.html` |
+| `css/dialogs.css` | the login, bookings and review pop-ups, shared by the home page and the 3D page |
 | `js/food3d.js` | tableware, food textures, garnishes, `buildFood()` |
 | `js/food-western.js` | cakes, steak, pasta, fish & chips, soup, salad, latte |
 | `js/food-local.js` | Mee Kolok, Kampua, Sarawak Laksa, Dian Bian Hu, Kompia, Manok Pansoh, Midin, Umai, Kek Lapis, Teh C Peng, Nasi Goreng Dabai, Gula Apong ice cream |

@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aram Makai · Fine dining in Sibu, Sarawak</title>
-  <meta name="description" content="Aram Makai is a fine dining restaurant in Sibu, Sarawak. Three-course Sarawak and Western dinners, Tuesday to Sunday. See the menu, meet the team and reserve your table in 3D.">
+  <meta name="description" content="Aram Makai is a fine dining restaurant in Sibu, Sarawak. Three-course Sarawak and Western dinners, Tuesday to Sunday. See the menu, meet the team and book your table in 3D.">
   <meta name="theme-color" content="#07080d">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/home.css?v=10">
+  <link rel="stylesheet" href="css/dialogs.css?v=11">
+  <link rel="stylesheet" href="css/home.css?v=11">
   <link rel="icon" type="image/webp" href="assets/logo.webp">
   <link rel="preload" as="image" href="assets/home/street.webp">
 </head>
@@ -27,9 +28,9 @@
       <a href="#team">Our team</a>
       <a href="#menu">Menu</a>
       <a href="#visit">Visit us</a>
-      <a href="reserve.html#bookings">My bookings</a>
     </nav>
-    <a class="btn gold" href="reserve.html#tables">Reserve a table</a>
+    <a class="btn gold" href="reserve.html#tables" data-book>Book now!</a>
+    <button class="btn" id="navAccount" type="button" data-open="account">Log in</button>
   </header>
 
   <main>
@@ -40,7 +41,7 @@
         <h1>Come, let’s eat.</h1>
         <p>That is what “aram makai” means. We serve three-course Sarawak and Western dinners in an old shophouse in Sibu.</p>
         <div class="hero-act">
-          <a class="btn gold" href="reserve.html#tables">Reserve a table</a>
+          <a class="btn gold" href="reserve.html#tables" data-book>Book now!</a>
           <a class="btn" href="reserve.html">Walk there in 3D</a>
         </div>
         <p class="today" id="today"></p>
@@ -103,8 +104,8 @@
         <div id="courses" aria-live="polite"></div>
         <noscript><p>Please turn on JavaScript to see the menu.</p></noscript>
         <div class="menu-foot">
-          <p>Prices are in Malaysian ringgit<span id="charges"></span>. Allergies? Each dish lists what it contains when you choose your table.</p>
-          <a class="btn gold" href="reserve.html#tables">Reserve and choose your meal</a>
+          <p>Prices are in Malaysian ringgit<span id="charges"></span>. Allergies? Each dish lists what it contains when you choose your table. The photos show how each dish is usually served, so your plate may look a little different (<a href="credits.html">photo credits</a>).</p>
+          <a class="btn gold" href="reserve.html#tables" data-book>Book now!</a>
         </div>
       </div>
     </section>
@@ -130,13 +131,14 @@
     </section>
   </main>
 
-  <footer class="foot">
+  <footer class="site-foot">
     <div class="wrap foot-grid">
       <a class="brand" href="#top"><span class="badge" role="img" aria-label="Aram Makai logo"></span><span data-name>Aram Makai</span></a>
       <nav aria-label="Footer">
-        <a href="reserve.html#tables">Reserve a table</a>
-        <a href="reserve.html#bookings">My bookings</a>
-        <a href="reserve.html#reviews">Reviews</a>
+        <a href="reserve.html#tables" data-book>Book now!</a>
+        <a href="reserve.html#bookings" data-open="bookings">My bookings</a>
+        <a href="reserve.html#reviews" data-open="reviews">Reviews</a>
+        <a href="credits.html">Photo credits</a>
         <a href="admin.html">Staff login</a>
       </nav>
     </div>
@@ -146,7 +148,15 @@
     </div>
   </footer>
 
-  <script src="js/store.js?v=10"></script>
-  <script src="js/home.js?v=10"></script>
+  <!-- log in, bookings and reviews (filled in by js/app-account.js) -->
+  <dialog id="dialog" class="sheet" aria-labelledby="dialogTitle"><button class="modal-close" data-close aria-label="Close">×</button><div id="dialogBody"></div></dialog>
+  <dialog id="askDialog" class="sheet small"><div id="askBody"></div></dialog>
+  <div id="toast" role="status"></div>
+
+  <script src="js/store.js?v=11"></script>
+  <script src="js/photos.js?v=11"></script>
+  <script src="js/home.js?v=11"></script>
+  <script src="js/app-account.js?v=11"></script>
+  <script src="js/team3d.js?v=11"></script>
 </body>
 </html>

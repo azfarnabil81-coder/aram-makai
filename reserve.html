@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reserve a table · Aram Makai, Sibu</title>
+  <title>Book a table · Aram Makai, Sibu</title>
   <meta name="description" content="Aram Makai – a Sarawak restaurant in Sibu. Walk down the night street in 3D, pick your table and choose a 3-course meal from the Western or Sarawak menu.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/dialogs.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=11">
   <link rel="icon" type="image/webp" href="assets/logo.webp">
 </head>
 <body>
@@ -26,10 +27,9 @@
     <nav class="topnav" id="topnav">
       <a class="pill" href="index.html">Home</a>
       <button class="pill" id="gfxBtn" type="button">Graphics</button>
-      <button class="pill" id="navReviews" type="button">Reviews</button>
-      <button class="pill" id="navBookings" type="button">My bookings</button>
-      <a class="pill" href="#" id="jumpReserve">Reserve a table</a>
-      <button class="pill" id="navAccount" type="button">Log in</button>
+      <button class="pill" type="button" data-open="reviews">Reviews</button>
+      <a class="pill" href="#" id="navBook">Book now!</a>
+      <button class="pill" id="navAccount" type="button" data-open="account">Log in</button>
     </nav>
   </header>
 
@@ -144,20 +144,21 @@
   <div id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script src="js/store.js?v=10"></script>
-  <script src="js/realism.js?v=10"></script>
-  <script src="js/scene-street.js?v=10"></script>
-  <script src="js/scene-restaurant.js?v=10"></script>
-  <script src="js/furniture.js?v=10"></script>
-  <script src="js/scene-floors.js?v=10"></script>
-  <script src="js/food3d.js?v=10"></script>
-  <script src="js/food-western.js?v=10"></script>
-  <script src="js/food-local.js?v=10"></script>
-  <script src="js/food-finedining.js?v=10"></script>
-  <script src="js/drinks.js?v=10"></script>
-  <script src="js/app-scene.js?v=10"></script>
-  <script src="js/app-ui.js?v=10"></script>
-  <script src="js/app-account.js?v=10"></script>
+  <script src="js/store.js?v=11"></script>
+  <script src="js/photos.js?v=11"></script>
+  <script src="js/realism.js?v=11"></script>
+  <script src="js/scene-street.js?v=11"></script>
+  <script src="js/scene-restaurant.js?v=11"></script>
+  <script src="js/furniture.js?v=11"></script>
+  <script src="js/scene-floors.js?v=11"></script>
+  <script src="js/food3d.js?v=11"></script>
+  <script src="js/food-western.js?v=11"></script>
+  <script src="js/food-local.js?v=11"></script>
+  <script src="js/food-finedining.js?v=11"></script>
+  <script src="js/drinks.js?v=11"></script>
+  <script src="js/app-scene.js?v=11"></script>
+  <script src="js/app-ui.js?v=11"></script>
+  <script src="js/app-account.js?v=11"></script>
   <script>
     (function () {
       if (!window.THREE) {

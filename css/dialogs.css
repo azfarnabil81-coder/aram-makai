@@ -1,0 +1,96 @@
+/* =========================================================
+   Aram Makai – forms and pop-up dialogs (log in, my bookings,
+   reviews). Used by the home page and the 3D page.
+   ========================================================= */
+.sheet, #toast {
+  --ink: #f5ecdc; --ink-2: #cbbfa9; --muted: #a39b8c; --gold: #f2b45c; --gold-2: #ffd79a; --red: #ef5d5d; --green: #5fd39a;
+  --line: rgba(242, 180, 92, .22);
+}
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.fields label, .form label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.fields label.full, .form label.full { grid-column: 1 / -1; }
+.fields input, .fields select, .form input, .form select, .form textarea {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); color: var(--ink); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; letter-spacing: 0; text-transform: none; outline: none; color-scheme: dark;
+}
+.fields input:focus, .fields select:focus, .form input:focus, .form select:focus, .form textarea:focus { border-color: var(--gold); }
+.tabs { display: flex; background: rgba(255, 255, 255, .05); border-radius: 999px; padding: 4px; gap: 4px; margin-bottom: 12px; }
+.tabs button {
+  flex: 1; border: 0; background: transparent; padding: 9px 10px; border-radius: 999px; font-size: 13px; color: var(--ink-2);
+  transition: background .2s, color .2s;
+}
+.tabs button.on { background: var(--gold); color: #1a1006; font-weight: 700; }
+.tabs.small button { padding: 6px 8px; font-size: 12px; }
+.tabs.small button.on { background: rgba(242, 180, 92, .2); color: var(--gold-2); }
+.notice { border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.notice b { display: block; color: var(--ink); }
+.notice.bad { border-color: rgba(239, 93, 93, .5); background: rgba(239, 93, 93, .1); color: #ffd5d5; }
+.notice.good { border-color: rgba(95, 211, 154, .45); background: rgba(95, 211, 154, .08); margin-bottom: 14px; }
+.form .full { grid-column: 1 / -1; }
+
+.modal-close { position: absolute; right: 18px; top: 18px; border: 0; background: rgba(255, 255, 255, .06); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.form textarea { min-height: 80px; resize: vertical; }
+.err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+/* ---------- login, bookings and review dialogs ---------- */
+dialog.sheet { color: var(--ink); width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; padding: 26px; margin: auto; background: #131117; backdrop-filter: none; }
+dialog.sheet.small { width: min(430px, calc(100vw - 32px)); }
+dialog.sheet::backdrop { background: rgba(3, 3, 6, .7); }
+.sheet h2 { font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1.1; margin: 0 44px 6px 0; }
+.sheet h3 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 22px 0 4px; }
+.sheet.small h2 { margin-right: 0; } .sheet.small p { color: var(--ink-2); font-size: 14px; line-height: 1.6; } .sheet.small p b { color: var(--ink); }
+.sheet .foot { margin: 16px 0 0; }
+.sheet .form.one { grid-template-columns: 1fr; }
+.sheet .form .err { margin: 0; min-height: 0; } .sheet .form .err:empty { display: none; }
+.sheet .form .btn[type=submit] { padding: 12px 18px; }
+.sheet .form.lookup { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.actions .btn { text-decoration: none; color: var(--ink); } .actions .btn.gold { color: #1a1006; } .actions:empty { display: none; }
+.btn.danger { border-color: rgba(239, 93, 93, .5); color: #ffb3b3; }
+.btn.danger:hover { background: rgba(239, 93, 93, .16); border-color: var(--red); }
+.link { border: 0; background: none; padding: 0; color: var(--gold); text-decoration: underline; font-size: inherit; }
+:is(.btn, .pill, .link, .tabs button, .chips button, .table-card, .modal-close, #allergyBtn):focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+.sheet fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sheet legend { font-size: 13px; color: var(--ink-2); padding: 0; margin-bottom: 8px; }
+.form .checks-row label { display: inline-flex; flex-direction: row; align-items: center; gap: 7px; margin: 0 14px 8px 0; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--ink); cursor: pointer; }
+.form .checks-row input { accent-color: var(--gold); width: 16px; height: 16px; }
+.bookings { display: grid; gap: 12px; margin-top: 14px; }
+.booking { border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 16px; background: rgba(255, 255, 255, .025); }
+.booking header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.booking header b { font-family: var(--serif); font-size: 24px; color: var(--gold-2); letter-spacing: .04em; }
+.state-tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--ink-2); }
+.state-tag.pending { background: rgba(242, 180, 92, .15); color: var(--gold-2); } .state-tag.confirmed { background: rgba(95, 211, 154, .15); color: var(--green); } .state-tag.cancelled { background: rgba(239, 93, 93, .15); color: #ff9c9c; }
+.booking dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin: 14px 0 0; }
+.booking dt { font-size: 12px; color: var(--muted); } .booking dd { margin: 2px 0 0; font-size: 14px; line-height: 1.45; }
+.booking .refund { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.stars { color: var(--gold); letter-spacing: 2px; } .stars i { color: rgba(255, 255, 255, .2); font-style: normal; }
+.form .rate label { display: inline-block; cursor: pointer; margin-right: 4px; position: relative; }
+.rate input { position: absolute; opacity: 0; inset: 0; } .rate span { font-size: 32px; line-height: 1; color: rgba(255, 255, 255, .22); }
+.rate label.on span { color: var(--gold); } .rate input:focus-visible + span { outline: 2px solid var(--gold-2); border-radius: 6px; }
+.reviews { display: grid; gap: 4px; margin-top: 18px; }
+.reviews article { border-top: 1px solid rgba(255, 255, 255, .08); padding: 14px 0; }
+.reviews header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .reviews header small { color: var(--muted); font-size: 12px; }
+.reviews p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
+.reviews .reply { background: rgba(255, 255, 255, .04); border-radius: 10px; padding: 10px 12px; } .reviews .reply b { display: block; color: var(--ink); font-size: 13px; }
+
+/* toast */
+#toast {
+  position: fixed; left: 50%; top: 24px; transform: translate(-50%, -80px); z-index: 60; padding: 12px 18px; border-radius: 12px;
+  background: rgba(15, 14, 20, .95); border: 1px solid var(--line); font-size: 14px; transition: transform .35s ease;
+}
+#toast.show { transform: translate(-50%, 0); }
+
+/* easier to read than the small capitals on the 3D page */
+.sheet { font-size: 15px; line-height: 1.5; border: 1px solid var(--line); border-radius: 16px; }
+.sheet .form label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.sheet .form input:not([type=radio], [type=checkbox]), .sheet .form textarea { font-size: 16px; }
+.sheet .sub { font-size: 14px; }
+.sheet button { font-family: inherit; cursor: pointer; }
+.sheet .modal-close { font-size: 24px; line-height: 1; color: var(--ink); padding: 0; }
+.sheet .form > .btn { align-self: end; }
+.sheet .tabs button { font-size: 14px; }
+@media (max-width: 700px) {
+  .sheet .form, .sheet .form.lookup { grid-template-columns: 1fr; }
+  dialog.sheet { padding: 20px 18px; }
+}

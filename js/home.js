@@ -8,20 +8,22 @@
   const $ = s => document.querySelector(s);
   let cuisine = 'local';
 
-  /* one picture per course, taken from the 3D dishes */
-  const PICS = {
-    local: [['l-appetizer', 'Linut with sambal'], ['l-main', 'Ikan empurau panggang'], ['l-dessert', 'Gula apong panna cotta'], ['l-drink', 'Roselle Borneo fizz']],
-    western: [['w-appetizer', 'Siberian caviar on ice'], ['w-main', 'Japan A5 Miyazaki wagyu ribeye'], ['w-dessert', 'Chocolate mousse with caramel drizzle'], ['w-drink', 'Berry and mint mocktail']]
-  };
+  const PHOTOS = window.AMPhotos || {}; // real dish photos, listed in js/photos.js
 
   const price = i => `RM ${+i.price % 1 ? (+i.price).toFixed(2) : +i.price}${i.unit ? `<small>per ${esc(i.unit)}</small>` : ''}`;
+  const card = i => {
+    const p = PHOTOS[i.id];
+    return `<li class="dish-card">
+      ${p ? `<img src="assets/dishes/${i.id}.webp" width="640" height="480" loading="lazy" decoding="async" alt="${esc(p.alt)}">` : '<span class="no-photo" aria-hidden="true"></span>'}
+      <div><b>${esc(i.name)}</b><span class="price">${price(i)}</span><p>${esc(i.desc)}</p></div>
+    </li>`;
+  };
   function renderMenu() {
-    $('#courses').innerHTML = S.COURSES.map((course, n) => {
-      const items = data.menu.filter(i => i.available && i.cuisine === cuisine && i.course === course), pic = PICS[cuisine][n];
-      return `<section class="course${n === 3 ? ' drinks' : ''}">
-        <img src="assets/home/${pic[0]}.webp" width="880" height="620" loading="lazy" alt="${esc(pic[1])}">
+    $('#courses').innerHTML = S.COURSES.map(course => {
+      const items = data.menu.filter(i => i.available && i.cuisine === cuisine && i.course === course);
+      return `<section class="course">
         <h3>${esc(course)}</h3>
-        <ul>${items.map(i => `<li><b>${esc(i.name)}</b><span class="price">${price(i)}</span><p>${esc(i.desc)}</p></li>`).join('') || '<li><p>Ask us what is on tonight.</p></li>'}</ul>
+        <ul>${items.map(card).join('') || '<li><p>Ask us what is on tonight.</p></li>'}</ul>
       </section>`;
     }).join('');
     document.querySelectorAll('#cuisine button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cuisine));
@@ -60,6 +62,14 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setNav(false); more.focus(); } });
   const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 40);
   window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* what js/app-account.js needs for log in, my bookings and reviews on this page */
+  let toastTimer;
+  window.AMApp = {
+    fmtDate: S.fmtDate,
+    toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+  };
+  document.addEventListener('DOMContentLoaded', () => window.AMApp.initAccount());
 
   renderMenu(); renderVisit(); onScroll();
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); } // the menu has only just been added

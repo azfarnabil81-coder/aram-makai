@@ -19,7 +19,7 @@ A website is made from three languages. Each one has its own job.
 
 | Language | Its job | Example in this project |
 |---|---|---|
-| **HTML** | What is on the page | The "Reserve a table" button in `index.html`, the home page |
+| **HTML** | What is on the page | The "Book now!" button in `index.html`, the home page |
 | **CSS** | How it looks | The gold colour in `css/style.css` |
 | **JavaScript** | What it does | Saving a booking in `js/store.js` |
 
@@ -48,17 +48,19 @@ Read them in this order. The first ones are the easiest.
 
 | Order | File | What it does |
 |---|---|---|
-| 1 | `index.html`, `css/home.css`, `js/home.js` | The home page: about us, team, menu, map and opening hours. Start here, it has no 3D |
+| 1 | `index.html`, `css/home.css`, `js/home.js` | The home page: about us, team, menu, map and opening hours. Start here |
 | 2 | `reserve.html`, `css/style.css` | The 3D page: text, buttons and empty boxes that JavaScript fills in, and how they look |
 | 3 | `js/store.js` | All the data: menu, tables, bookings, users. Also the rules, such as refunds |
 | 4 | `js/app-ui.js` | Table list, menu, cart, checkout |
-| 5 | `js/app-account.js` | Login, My bookings, Reviews |
+| 5 | `js/app-account.js`, `css/dialogs.css` | Login, My bookings, Reviews: the pop-ups on both pages |
 | 6 | `admin.html`, `js/admin.js`, `js/admin-pages.js`, `js/admin-people.js` | The admin page |
 | 7 | `js/app-scene.js` | The 3D camera: walking, choosing a table, sitting down |
 | 8 | `js/scene-street.js`, `js/scene-restaurant.js`, `js/scene-floors.js` | The street, the restaurant, the upper floors |
 | 9 | `js/furniture.js` | Tables, chairs, plates, candles |
 | 10 | `js/food3d.js`, `js/food-western.js`, `js/food-local.js`, `js/food-finedining.js`, `js/drinks.js` | The 3D food and drinks |
-| 11 | `js/realism.js` | Textures, shiny surfaces and graphics quality. The hardest file |
+| 11 | `js/team3d.js` | The 3D picture frames on the home page. A small, separate 3D scene |
+| 12 | `js/photos.js`, `credits.html` | The real dish photos, and who took each one |
+| 13 | `js/realism.js` | Textures, shiny surfaces and graphics quality. The hardest file |
 
 Every file starts with `(function () {` and ends with `})();`. That keeps its names private, so two files can
 both have something called `open` without a clash. A file shares only what it puts on `window`:
@@ -237,7 +239,8 @@ then wraps that picture around the shape. The logo is the only image file.
 
 Open the files and follow along:
 
-1. You click a table. `V.onTableClick` calls `chooseTable(id)` in `app-ui.js`.
+1. You click a table. `V.onTableClick` calls `chooseTable(id)` in `app-ui.js`. If you are not logged in, `withLogin()` in
+   `app-account.js` opens the login box first, then carries on.
 2. `tableState(t)` checks that it is free, big enough and not closed.
 3. `V.sitAt(id)` in `app-scene.js` moves the camera to the chair.
 4. You press **+ Add**. `changeQty(...)` checks your allergies, then puts the dish in `st.cart`.
@@ -348,8 +351,8 @@ Fixing bugs teaches more than writing new code.
 
 ## 14. Put your changes online
 
-In `index.html`, `reserve.html` and `admin.html`, the files are loaded with a version number, such as `?v=10`. After you change a CSS
-or JS file, use find and replace to raise the number in all three pages. This makes visitors' browsers get the new file.
+In `index.html`, `reserve.html`, `credits.html` and `admin.html`, the files are loaded with a version number, such as `?v=11`. After you change a CSS
+or JS file, use find and replace to raise the number in all four pages. This makes visitors' browsers get the new file.
 
 Then, in a terminal inside this folder:
 

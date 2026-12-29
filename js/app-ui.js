@@ -19,7 +19,8 @@
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
   }
-  function fmtDate(d) { try { return new Date(d + 'T00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
+  const fmtDate = S.fmtDate;
+  const PHOTOS = window.AMPhotos || {}; // real dish photos, listed in js/photos.js
 
   /* closed days, and today's times that have already gone by, cannot be booked */
   function slotOpen(date, time) { return S.isOpenOn(date) && S.diningTime({ date, time }) > Date.now(); }
@@ -77,7 +78,8 @@
   }
   function pickFloor(id) { st.floor = id; V.showFloor(id); refreshTables(); }
 
-  function chooseTable(id) {
+  function chooseTable(id) { window.AMApp.withLogin(() => sitDown(id)); } // log in first, then sit
+  function sitDown(id) {
     const t = S.table(id); if (!t) return;
     const s = tableState(t);
     if (s !== 'free') { toast(`${t.name} is ${STATE_TXT[s].toLowerCase()} for ${st.time}. Try another table or time.`); return; }
@@ -172,8 +174,8 @@
       const its = items.filter(i => i.course === course);
       if (!its.length) return '';
       return `<div class="course-title" data-title="${esc(course)}">${esc(course)}</div>` + its.map(i => `
-        <div class="dish ${st.preview === 'item:' + i.id ? 'on' : ''} ${clash('item', i.id).length ? 'warn' : ''}" data-preview="item:${i.id}">
-          <b>${esc(i.name)}</b><span class="price">${priceTag(i)}</span>
+        <div class="dish ${PHOTOS[i.id] ? 'pic' : ''} ${st.preview === 'item:' + i.id ? 'on' : ''} ${clash('item', i.id).length ? 'warn' : ''}" data-preview="item:${i.id}">
+          ${PHOTOS[i.id] ? `<img src="assets/dishes/${i.id}.webp" width="84" height="84" loading="lazy" decoding="async" alt="">` : ''}<b>${esc(i.name)}</b><span class="price">${priceTag(i)}</span>
           <p>${esc(i.desc)}</p>${allergenLine('item', i.id)}
           <div class="row"><span class="tag">Tap to see in 3D</span>${addBtn('item', i.id)}</div></div>`).join('');
     }).join('') || '<p class="empty">Nothing on this menu yet.</p>';
@@ -224,6 +226,7 @@
   /* ---------- checkout ---------- */
   function openCheckout() {
     const t = S.table(st.tableId); if (!t) return;
+    if (!S.currentUser()) return window.AMApp.withLogin(openCheckout); // logged out while sitting
     const sub = subtotal(), tot = S.totals(sub), cfg = data.settings, me = S.currentUser();
     const val = v => v ? ` value="${esc(v)}"` : '', risky = st.cart.filter(l => clash(l.kind, l.id).length);
     const lines = st.cart.map(l => `<div class="sum-line"><span>${l.qty} × ${esc(nameOf(l))}</span><span>${S.money(priceOf(l) * l.qty)}</span></div>`).join('') || '<p class="empty">Table reservation only (no pre-order).</p>';
@@ -269,6 +272,7 @@
   }
 
   function confirmBooking() {
+    if (!S.currentUser()) return window.AMApp.withLogin(confirmBooking);
     const f = $('#coForm'), err = $('#coErr');
     const v = Object.fromEntries(new FormData(f).entries());
     if (!v.name || v.name.trim().length < 2) { err.textContent = 'Please enter your name.'; return; }
@@ -298,7 +302,7 @@
         <p class="sub">Your booking code</p>
         <div class="code">${esc(r.id)}</div>
         <p class="sub">${esc(t ? t.name + ', ' + S.floor(t.floor).name : '')} · ${fmtDate(r.date)} at ${esc(r.time)} · ${r.guests} guest${r.guests > 1 ? 's' : ''} · ${S.money(r.total)}<br>${esc(r.payment)}</p>
-        <p class="sub">You can cancel under My bookings any time before your visit${!r.paid ? '' : S.diningTime(r) <= info.deadline ? ' and get a full refund' : `. You get a full refund until ${fmtDate(S.today(0, info.deadline))}`}.${r.userId ? '' : ' Keep this code: you need it with your phone number to find the booking.'}</p>
+        <p class="sub">You can cancel under <button type="button" class="link" data-open="bookings">My bookings</button> any time before your visit${!r.paid ? '' : S.diningTime(r) <= info.deadline ? ' and get a full refund' : `. You get a full refund until ${fmtDate(S.today(0, info.deadline))}`}.${r.userId ? '' : ' Keep this code: you need it with your phone number to find the booking.'}</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">
           <button class="btn" id="doneBack">Choose another table</button>
           <button class="btn gold" id="doneTop">Back to the street</button>
@@ -340,12 +344,15 @@
       [...rail.children].forEach((d, i) => d.classList.toggle('on', i === idx));
     };
     const toTables = smooth => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-    $('#jumpReserve').addEventListener('click', e => { e.preventDefault(); toTables(true); });
+    $('#navBook').addEventListener('click', e => { e.preventDefault(); window.AMApp.withLogin(() => toTables(true)); });
     if (location.hash === '#tables') toTables(); // links from the home page
   }
 
   /* ---------- wire everything ---------- */
   function bind() {
+    const nav = $('#topnav'), tog = $('#navToggle'), setNav = on => { nav.classList.toggle('open', on); tog.setAttribute('aria-expanded', on); };
+    tog.addEventListener('click', () => setNav(!nav.classList.contains('open')));
+    nav.addEventListener('click', e => { if (e.target.closest('.pill')) setNav(false); });
     $('#tableList').addEventListener('click', e => { const c = e.target.closest('.table-card'); if (c && !c.disabled) chooseTable(c.dataset.id); });
     $('#tableList').addEventListener('mouseover', e => { const c = e.target.closest('.table-card'); V.highlight(c ? c.dataset.id : null); });
     $('#tableList').addEventListener('mouseleave', () => V.highlight(null));
@@ -415,6 +422,7 @@
   /* shared with js/app-account.js */
   window.AMApp = {
     toast, fmtDate, lower,
+    allergies: () => st.allergies.slice(),
     setAllergies(list) { st.allergies = (list || []).slice(); renderAllergies(); renderMenu(); },
     bookingsChanged() { data = S.load(); refreshTables(); }
   };

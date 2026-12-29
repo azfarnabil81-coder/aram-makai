@@ -1,6 +1,7 @@
 /* =========================================================
    Aram Makai – accounts, my bookings (with cancel and refund)
-   and customer reviews, shown in dialogs on the customer page
+   and customer reviews, shown in dialogs on the home page and the 3D page.
+   Any button with data-open="account", "bookings" or "reviews" opens one.
    ========================================================= */
 (function () {
   const S = window.AMStore, App = window.AMApp, esc = S.esc;
@@ -46,11 +47,19 @@
   }
 
   /* ---------- login and sign up ---------- */
-  function showLogin(side, note) {
+  /* Booking needs an account. Runs next() now if someone is logged in, or right after they log in or sign up. */
+  let afterLogin = null;
+  App.withLogin = function (next) {
+    if (S.currentUser()) return next();
+    afterLogin = next;
+    showLogin('customer');
+  };
+
+  function showLogin(side) {
     side = side || 'customer';
     const staff = side === 'staff';
     open(`<h2 id="dialogTitle">Log in</h2>
-      <p class="sub">${note ? esc(note) : staff ? 'For restaurant staff and the owner.' : 'See your bookings, keep your allergies saved and book faster.'}</p>
+      <p class="sub">${staff ? 'For restaurant staff and the owner.' : afterLogin ? 'You need an account to book a table. Log in, or create one below.' : 'You need an account to book a table and see your bookings.'}</p>
       <div class="tabs" id="side"><button type="button" data-side="customer" class="${staff ? '' : 'on'}" aria-pressed="${!staff}">Customer</button><button type="button" data-side="staff" class="${staff ? 'on' : ''}" aria-pressed="${staff}">Staff</button></div>
       <form class="form one" id="loginF">
         <label>${staff ? 'Username' : 'Email'}<input name="login" ${staff ? '' : 'type="email"'} required maxlength="80" autocomplete="username" autocapitalize="none"></label>
@@ -58,13 +67,15 @@
         <div class="err" role="alert"></div>
         <button class="btn gold" type="submit">Log in</button>
       </form>
-      ${staff ? '<p class="sub foot">Staff accounts are created by the owner on the admin page.</p>' : '<p class="sub foot">New here? <button type="button" class="link" id="toSignup">Create an account</button></p>'}`);
+      ${staff ? '<p class="sub foot">Staff accounts are created by the owner on the admin page.</p>' : '<p class="sub foot">New here? <button type="button" class="link" id="toSignup">Create an account</button><br>Have a booking code? <button type="button" class="link" data-open="bookings">Find my booking</button></p>'}`);
     body.querySelectorAll('#side button').forEach(b => b.addEventListener('click', () => showLogin(b.dataset.side)));
     if (!staff) $('#toSignup').addEventListener('click', showSignup);
     onSubmit('#loginF', async v => {
       const r = await S.login(v.login, v.password, side);
       if (r.error) return r.error;
       if (staff) { location.href = 'admin.html'; return; }
+      const me = S.currentUser(); // allergies ticked before logging in are kept, together with the saved ones
+      if (App.allergies && App.allergies().length) { me.allergies = [...new Set([...(me.allergies || []), ...App.allergies()])]; S.save(); }
       signedIn(`Welcome back, ${r.user.name.split(' ')[0]}`);
     });
   }
@@ -80,21 +91,24 @@
         <label>Phone<input name="phone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="01x-xxxxxxx"></label>
         <label>Email<input name="login" type="email" required maxlength="80" autocomplete="username"></label>
         <label>Password<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="new-password" placeholder="At least 6 characters"></label>
-        ${allergyChecks([])}
         <div class="err full" role="alert"></div>
         <button class="btn gold full" type="submit">Create account</button>
       </form>
       <p class="sub foot">Already have an account? <button type="button" class="link" id="toLogin">Log in</button></p>`);
     $('#toLogin').addEventListener('click', () => showLogin('customer'));
     onSubmit('#signF', async v => {
-      const r = await S.addUser({ role: 'customer', name: v.name, login: v.login, phone: v.phone, password: v.password, allergies: pickedAllergies(v) });
+      const r = await S.addUser({ role: 'customer', name: v.name, login: v.login, phone: v.phone, password: v.password, allergies: App.allergies ? App.allergies() : [] }); // keeps what they already ticked on the 3D menu
       if (r.error) return r.error;
       const l = await S.login(v.login, v.password, 'customer');
       if (l.error) return l.error;
       signedIn(`Welcome, ${r.user.name.split(' ')[0]}`);
     });
   }
-  function signedIn(msg) { close(); App.accountChanged(true); App.toast(msg); }
+  function signedIn(msg) {
+    const next = afterLogin; afterLogin = null;
+    close(); App.accountChanged(true); App.toast(msg);
+    if (next) next(); // carry on with the booking
+  }
 
   function showProfile() {
     const me = S.currentUser(); if (!me) return showLogin();
@@ -102,7 +116,7 @@
       open(`<h2 id="dialogTitle">${esc(me.name)}</h2><p class="sub">Logged in as ${me.role === 'admin' ? 'the owner' : 'staff'}.</p>
         <div class="actions"><button class="btn" id="doLogout">Log out</button><a class="btn gold" href="admin.html">Open the admin page</a></div>`);
     } else {
-      open(`<h2 id="dialogTitle">My account</h2><p class="sub">${esc(me.login)}</p>
+      open(`<h2 id="dialogTitle">My account</h2><p class="sub">${esc(me.login)}<br><button type="button" class="link" data-open="bookings">See my bookings</button></p>
         <form class="form" id="profF">
           <label>Full name<input name="name" required maxlength="60" value="${esc(me.name)}" autocomplete="name"></label>
           <label>Phone<input name="phone" maxlength="20" inputmode="tel" value="${esc(me.phone)}" autocomplete="tel"></label>
@@ -167,7 +181,7 @@
     open(`<h2 id="dialogTitle">My bookings</h2>
       ${mine ? (mine.length ? `<div class="bookings">${mine.map(card).join('')}</div>` : '<p class="sub">You have no bookings yet. Pick a table to make one.</p>') : ''}
       ${mine && mine.length ? '<h3>Find another booking</h3>' : ''}
-      <p class="sub">${mine ? 'Booked without logging in? Enter the code and phone number.' : 'Enter your booking code and the phone number you used, or <button type="button" class="link" id="toLogin">log in</button> to see all your bookings.'}</p>
+      <p class="sub">${mine ? 'Have another booking code? Enter it with the phone number you used.' : 'Enter your booking code and the phone number you used, or <button type="button" class="link" id="toLogin">log in</button> to see all your bookings.'}</p>
       <form class="form lookup" id="findF">
         <label>Booking code<input name="code" required maxlength="12" placeholder="AM-XXXXX" autocapitalize="characters" autocomplete="off"></label>
         <label>Phone<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel"></label>
@@ -199,7 +213,8 @@
     const ok = await App.ask({ title: 'Cancel this booking?', body: `${App.fmtDate(r.date)} at ${esc(r.time)}. ${text} The table is released to other guests.`, yes: 'Cancel booking', no: 'Keep booking', danger: true });
     if (!ok) return;
     const done = S.cancelBooking(id, 'customer');
-    App.bookingsChanged(); showBookings();
+    if (App.bookingsChanged) App.bookingsChanged();
+    showBookings();
     if (!done) body.querySelector('.err').textContent = 'This booking can no longer be cancelled here. Please call the restaurant.';
   }
 
@@ -234,25 +249,25 @@
   App.accountChanged = function (applyAllergies) {
     const me = S.currentUser();
     $('#navAccount').textContent = me ? me.name.split(' ')[0] : 'Log in';
-    if (applyAllergies) App.setAllergies(me ? me.allergies : []);
+    if (applyAllergies && App.setAllergies) App.setAllergies(me ? me.allergies : []);
   };
 
   App.initAccount = function () {
-    dlg.addEventListener('close', () => document.body.classList.remove('dialog-open'));
+    dlg.addEventListener('close', () => { document.body.classList.remove('dialog-open'); afterLogin = null; });
     [dlg, askDlg].forEach(d => d.addEventListener('mousedown', e => { // click outside closes
       if (e.target !== d) return;
       const r = d.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close('no');
     }));
     dlg.querySelector('[data-close]').addEventListener('click', close);
-    const nav = $('#topnav'), tog = $('#navToggle');
-    const setNav = on => { nav.classList.toggle('open', on); tog.setAttribute('aria-expanded', on); };
-    tog.addEventListener('click', () => setNav(!nav.classList.contains('open')));
-    nav.addEventListener('click', e => { if (e.target.closest('.pill')) setNav(false); });
-    $('#navAccount').addEventListener('click', () => S.currentUser() ? showProfile() : showLogin());
-    $('#navBookings').addEventListener('click', showBookings);
-    $('#navReviews').addEventListener('click', () => showReviews());
-    if (location.hash === '#bookings') showBookings(); else if (location.hash === '#reviews') showReviews(); // links from the home page
+    const show = { account: () => S.currentUser() ? showProfile() : showLogin(), bookings: showBookings, reviews: () => showReviews() };
+    document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { e.preventDefault(); show[b.dataset.open](); } });
+    document.addEventListener('click', e => { // the Book now! links
+      const a = e.target.closest('a[data-book]');
+      if (a && !S.currentUser()) { e.preventDefault(); App.withLogin(() => { location.href = a.href; }); }
+    });
+    const linked = location.hash.slice(1); // such as index.html#bookings
+    if (Object.prototype.hasOwnProperty.call(show, linked)) show[linked]();
     App.accountChanged(!!S.currentUser());
   };
 })();

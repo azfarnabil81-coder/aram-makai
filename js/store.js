@@ -37,7 +37,7 @@
   /* contact details and opening hours every new visitor sees */
   const ADDRESS = 'Pantaran Sibu Phase 2, 96000 Sibu, Sarawak';
   const DIRECTIONS = 'By the river at Sibu Town Square, near Sibu Central Market.', MAP_PLACE = 'Sibu Town Square Phase 2, Sibu, Sarawak';
-  const PHONE = '+60 84-000 000', EMAIL = 'hello@arammakai.example'; // placeholders until the real ones are known
+  const PHONE = '+60 11-1439 9511', EMAIL = 'arammakai@gmail.com';
   const OPEN_DAYS = [2, 3, 4, 5, 6, 0]; // 0 = Sunday ... 6 = Saturday; closed on Monday
   const TIME_SLOTS = ['18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
 
@@ -124,7 +124,7 @@
   /* ---------- default data ---------- */
   function defaults() {
     return {
-      rev: 2,
+      rev: 3,
       settings: {
         name: 'Aram Makai',
         tagline: 'Sarawak flavours under the Sibu night lights',
@@ -283,6 +283,11 @@
       d.menu.forEach(m => { m.course = now[m.course] || m.course; if (m.id === 'w13' && m.price === 20) m.price = 32; });
       d.menu = saladFirst(fineDiningMenu().filter(m => !d.menu.some(x => x.id === m.id)).map(m => Object.assign(m, { allergens: DISH_ALLERGENS[m.id].slice() })).concat(d.menu));
       d.rev = 2; changed = true;
+    }
+    if (d.rev < 3) { // the real phone and email replace the placeholders, unless the owner typed something else
+      if (['+60 84-000 000', '+60 84-xxx xxx', ''].includes(st.phone || '')) st.phone = PHONE;
+      if (['hello@arammakai.example', ''].includes(st.email || '')) st.email = EMAIL;
+      d.rev = 3; changed = true;
     }
     // Kampua gets its red char siu sauce description
     const kp = d.menu.find(m => m.id === 'l2');
@@ -473,6 +478,8 @@
   }
   function clock(t) { const m = toMin(t), h = Math.floor(m / 60); return (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (h % 24 < 12 ? ' AM' : ' PM'); }
   /* "Tuesday to Sunday", "Friday and Saturday", "Every day" */
+  /* 2026-12-29 -> Tue, 29 Dec 2026 */
+  function fmtDate(d) { try { return new Date(d + 'T00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
   function openDaysText() {
     const open = [1, 2, 3, 4, 5, 6, 0].map(d => (load().settings.openDays || []).includes(d) ? d : null), runs = [];
     open.forEach((d, i) => { if (d == null) return; if (i && open[i - 1] != null) runs[runs.length - 1].push(d); else runs.push([d]); });
@@ -516,7 +523,7 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { COURSES, DAYS, isOpenOn, nextOpenDay, clock, openDaysText, hoursText, load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
+  window.AMStore = { COURSES, DAYS, isOpenOn, nextOpenDay, clock, openDaysText, hoursText, fmtDate, load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
     ALLERGENS, allergenNames, allergensOf, cancelInfo, cancelBooking, isPaid, diningTime,
     user, currentUser, login, logout, addUser, setPassword, checkPassword: async (u, pw) => await hashWith(u.algo, u.salt, pw) === u.hash, isStaff, userByLogin, _sha256: sha256 };
 })();
