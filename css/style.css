@@ -357,7 +357,7 @@ dialog.sheet::backdrop { background: rgba(3, 3, 6, .7); }
 @media (max-width: 1100px) {
   #picker { width: 300px; }
   #menuPanel { width: 330px; }
-  .dish-caption { left: calc(50vw - 177px); min-width: 0; width: max-content; max-width: calc(100vw - 394px); } /* centred in the space beside the menu */
+  .dish-caption { left: calc(50vw - 177px); top: 222px; min-width: 0; width: max-content; max-width: calc(100vw - 394px); } /* centred in the space beside the menu */
   #cartBar { min-width: 380px; }
 }
 @media (max-width: 900px) {

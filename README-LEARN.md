@@ -348,7 +348,7 @@ Fixing bugs teaches more than writing new code.
 
 ## 14. Put your changes online
 
-In `index.html`, `reserve.html` and `admin.html`, the files are loaded with a version number, such as `?v=9`. After you change a CSS
+In `index.html`, `reserve.html` and `admin.html`, the files are loaded with a version number, such as `?v=10`. After you change a CSS
 or JS file, use find and replace to raise the number in all three pages. This makes visitors' browsers get the new file.
 
 Then, in a terminal inside this folder:
