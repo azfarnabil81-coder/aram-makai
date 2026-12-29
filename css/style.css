@@ -122,7 +122,7 @@ body.seated .rail { opacity: 0; }
 
 /* ---------- table picker ---------- */
 #picker {
-  position: fixed; left: 24px; top: 86px; bottom: 24px; width: 340px; z-index: 10; display: flex; flex-direction: column;
+  position: fixed; left: 24px; top: 86px; bottom: 42px; width: 340px; z-index: 10; display: flex; flex-direction: column;
   padding: 20px; opacity: 0; transform: translateX(-20px); pointer-events: none; transition: opacity .5s, transform .5s;
 }
 body.picking #picker { opacity: 1; transform: none; pointer-events: auto; }
@@ -211,6 +211,15 @@ body.seated #seatedUI .interactive { pointer-events: auto; }
 .tabs.small button { padding: 6px 8px; font-size: 12px; }
 .tabs.small button.on { background: rgba(242, 180, 92, .2); color: var(--gold-2); }
 .menu-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.course-nav { margin-bottom: 12px; }
+.course-nav p { margin: 0 2px 8px; font-size: 13px; color: var(--ink-2); }
+.course-nav div { display: flex; gap: 4px; }
+.course-nav button { flex: 1 1 auto; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.course-nav button:hover { border-color: var(--gold); color: var(--ink); }
+.course-nav button.has { border-color: var(--gold); color: var(--gold-2); }
+.course-nav button b { margin-left: 5px; font-weight: 700; }
+.declaration { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 7px 20px; text-align: center; font-size: 12px; line-height: 1.35; color: var(--ink); background: #0b0a0f; }
+body.seated .declaration { display: none; }
 .course-title { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin: 10px 2px 2px; }
 .dish {
   display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
@@ -219,7 +228,8 @@ body.seated #seatedUI .interactive { pointer-events: auto; }
 .dish:hover { border-color: rgba(242, 180, 92, .5); }
 .dish.on { border-color: var(--gold); background: rgba(242, 180, 92, .1); }
 .dish b { font-size: 14px; font-weight: 600; }
-.dish .price { color: var(--gold-2); font-size: 13px; font-weight: 600; text-align: right; }
+.dish .price { color: var(--gold-2); font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
+.dish .price small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
 .dish p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .dish .row { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .dish .tag { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
@@ -267,8 +277,8 @@ body.seated #seatedUI .interactive { pointer-events: auto; }
 .modal-card { width: min(940px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 28px; position: relative; }
 .modal-card h2 { font-family: var(--serif); font-size: 36px; font-weight: 600; margin: 0 0 4px; }
 .modal-close { position: absolute; right: 18px; top: 18px; border: 0; background: rgba(255, 255, 255, .06); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; }
-.checkout-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 26px; margin-top: 18px; }
-.form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.checkout-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 26px; margin-top: 18px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .form textarea { min-height: 80px; resize: vertical; }
 .section-label { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin: 6px 0 10px; grid-column: 1 / -1; }
 .pay-opts { grid-column: 1 / -1; display: grid; gap: 8px; }
@@ -281,6 +291,7 @@ body.seated #seatedUI .interactive { pointer-events: auto; }
 .pay-opt input { accent-color: var(--gold); }
 .summary { background: var(--panel-2); border-radius: 14px; padding: 18px; border: 1px solid rgba(255, 255, 255, .06); }
 .summary h4 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+.sum-line span:last-child { white-space: nowrap; }
 .sum-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 6px 0; }
 .sum-line small { color: var(--muted); display: block; font-size: 12px; }
 .sum-line.total { border-top: 1px dashed rgba(255, 255, 255, .15); margin-top: 8px; padding-top: 12px; font-weight: 700; font-size: 17px; }
@@ -346,7 +357,7 @@ dialog.sheet::backdrop { background: rgba(3, 3, 6, .7); }
 @media (max-width: 1100px) {
   #picker { width: 300px; }
   #menuPanel { width: 330px; }
-  .dish-caption { min-width: 0; max-width: calc(100vw - 720px); }
+  .dish-caption { left: calc(50vw - 177px); min-width: 0; width: max-content; max-width: calc(100vw - 394px); } /* centred in the space beside the menu */
   #cartBar { min-width: 380px; }
 }
 @media (max-width: 900px) {
@@ -359,12 +370,19 @@ dialog.sheet::backdrop { background: rgba(3, 3, 6, .7); }
   .sheet .form, .sheet .form.lookup { grid-template-columns: 1fr; }
   dialog.sheet { padding: 20px 18px; }
   #picker { overflow-y: auto; } #picker .table-list { overflow: visible; flex: none; }
-  #picker { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 46vh; }
-  #menuPanel { left: 12px; right: 12px; width: auto; top: auto; bottom: 118px; height: 42vh; }
-  .seat-top { top: 76px; left: 12px; }
-  .dish-caption { top: auto; bottom: calc(42vh + 130px); }
+  #picker { left: 12px; right: 12px; width: auto; top: auto; bottom: 52px; max-height: 44vh; }
+  #menuPanel { left: 12px; right: 12px; width: auto; top: auto; bottom: 112px; height: 40vh; overflow-y: auto; }
+  .menu-list { overflow: visible; flex: none; padding-right: 0; }
+  .course-nav { position: sticky; top: -18px; z-index: 1; margin: 0 -18px 12px; padding: 10px 18px 8px; background: #17151b; }
+  .menu-head { display: none; }
+  .seat-top { top: 72px; left: 12px; right: 12px; gap: 8px; }
+  .seat-badge { padding: 8px 14px; max-width: 100%; } .seat-badge b { font-size: 20px; }
+  .seat-top .btn { padding: 8px 14px; }
+  .dish-caption { left: 50%; top: auto; bottom: calc(40vh + 120px); max-width: calc(100vw - 32px); padding: 7px 16px; }
+  .dish-caption b { font-size: 19px; line-height: 1.15; }
   #cartBar { min-width: 0; width: calc(100vw - 24px); bottom: 12px; }
-  .checkout-grid { grid-template-columns: 1fr; }
+  .checkout-grid { grid-template-columns: minmax(0, 1fr); }
+  .modal { padding: 12px; } .modal-card { padding: 22px 18px; max-height: calc(100vh - 24px); }
   .look-hint { display: none; }
   .topbar { padding: 14px 16px; }
   .brand-sub { display: none; }

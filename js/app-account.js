@@ -252,6 +252,7 @@
     $('#navAccount').addEventListener('click', () => S.currentUser() ? showProfile() : showLogin());
     $('#navBookings').addEventListener('click', showBookings);
     $('#navReviews').addEventListener('click', () => showReviews());
+    if (location.hash === '#bookings') showBookings(); else if (location.hash === '#reviews') showReviews(); // links from the home page
     App.accountChanged(!!S.currentUser());
   };
 })();

@@ -1,19 +1,25 @@
 # Aram Makai – 3D restaurant reservation site (Sibu, Sarawak)
 
-A 3D table-booking website for **Aram Makai**, a Sarawak restaurant in Sibu.
+A 3D table-booking website for **Aram Makai**, a Sarawak fine dining restaurant in Sibu.
+
+© 2026 Aram Makai. This fictional restaurant website is developed to fulfill the requirements of group assignment for subject IMD318
+
+**New to the code? Start with [README-LEARN.md](README-LEARN.md)**, a step-by-step guide with exercises.
+
 Plain HTML + CSS + JavaScript with [Three.js](https://threejs.org) (loaded from a CDN, so an internet connection is needed).
 
 ## What it does
-- **Night street** – scroll down a Sibu-style street (pole lamps, shophouses, string lights)
+- **Home page** (`index.html`) – about us, framed team portraits, the menu, map, opening hours and contact details.
+- **Night street** (`reserve.html`) – scroll down a Sibu-style street (pole lamps, shophouses, string lights)
   and glide through the door of the restaurant.
 - **Choose a floor and table** – pick date, time and party size, switch between Ground Floor, First Floor
   and the open Rooftop, then click a table in 3D.
 - **Sit at the table** – a first-person view with a candle; drag to look around, scroll to zoom.
-- **3D menu** – tap a dish to see it on your table: Western cakes and mains, local favourites
-  (Mee Kolok, Sarawak Laksa, Kompia, Manok Pansoh, Midin, Umai, Kek Lapis, Teh C Peng Special…)
-  and Sets A–D in both Western and Local versions.
+- **3D menu** – tap a dish to see it on your table. Western and Local each have a 3-course meal
+  (Appetizer, Main dish, Dessert) plus Water and drinks, and there are Sets A–D for both.
 - **Allergy warnings** – every dish and set lists its allergens. Customers tick their allergies and are warned
   on the menu, before adding a dish and at checkout; the kitchen sees them on the booking.
+- **Opening days** – closed days cannot be booked. The owner sets the days, hours, address and contact details in Settings.
 - **Checkout** – customer details, order summary with service charge and SST, booking code.
 - **Accounts** – customers sign up and log in with email; staff and the owner use the Staff tab.
 - **My bookings** – booked-on and dining dates, cancel any time before the visit. Online payments are refunded
@@ -54,9 +60,12 @@ bookings and reviews exist only on the device where they were made. Payment opti
 | `js/scene-restaurant.js` | restaurant facade and dining room |
 | `js/scene-floors.js` | first floor, rooftop and stairs |
 | `js/furniture.js` | draped tables, rattan chairs, place settings, candles, pendant lamps |
+| `js/home.js`, `css/home.css` | home page |
 | `js/food3d.js` | tableware, food textures, garnishes, `buildFood()` |
 | `js/food-western.js` | cakes, steak, pasta, fish & chips, soup, salad, latte |
 | `js/food-local.js` | Mee Kolok, Kampua, Sarawak Laksa, Dian Bian Hu, Kompia, Manok Pansoh, Midin, Umai, Kek Lapis, Teh C Peng, Nasi Goreng Dabai, Gula Apong ice cream |
+| `js/food-finedining.js` | the fine dining dishes: wagyu, duck, caviar, linut, empurau, nasi aruk, panna cotta and more |
+| `js/drinks.js` | every glass, from one builder and a list of recipes |
 | `js/app-scene.js` | scroll camera, table picking, seated view, table spotlight & shadows |
 | `js/store.js` | saved data, users, allergens, refund rules |
 | `js/app-ui.js` | floor and table list, menu, allergy warnings, cart, checkout |

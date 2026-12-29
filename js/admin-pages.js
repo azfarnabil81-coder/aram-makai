@@ -9,9 +9,13 @@
     lavacake: 'Chocolate lava cake', slice: 'Cake slice', cheesecake: 'Cheesecake', tiramisu: 'Tiramisu', cake: 'Whole cake', macaron: 'Macarons',
     cupcake: 'Cupcakes', steak: 'Steak plate', pasta: 'Pasta bowl', fishchips: 'Fish & chips', soup: 'Soup', salad: 'Salad', coffee: 'Coffee cup',
     noodles: 'Dry noodles (kolok/kampua)', laksa: 'Soup noodles (laksa)', kompia: 'Kompia bread', bamboo: 'Bamboo chicken', midin: 'Midin fern',
-    umai: 'Umai', keklapis: 'Kek lapis', tea3: 'Three-layer tea', friedrice: 'Fried rice', icecream: 'Ice cream', cloche: 'Covered dish (generic)'
+    umai: 'Umai', keklapis: 'Kek lapis', tea3: 'Three-layer tea', friedrice: 'Fried rice', icecream: 'Ice cream',
+    croissant: 'Croissant with butter', wings: 'Chicken wings', trufflefries: 'Truffle fries', bonemarrow: 'Bone marrow', caviar: 'Caviar', wagyu: 'Wagyu slices',
+    duck: 'Duck breast', mousse: 'Chocolate mousse', cookieice: 'Cookies with ice cream', pais: 'Fish in banana leaf', kasam: 'Pickled greens', linut: 'Linut (sago)',
+    tahai: 'Sambal tahai', empurau: 'Whole grilled fish', smokedbeef: 'Smoked beef', nasiaruk: 'Nasi aruk with fish', deconlaksa: 'Deconstructed laksa',
+    pannacotta: 'Panna cotta', lapismodern: 'Kek lapis, modern', tebaloi: 'Tebaloi and sago', drink: 'Glass of juice or soda', cloche: 'Covered dish (generic)'
   };
-  const COURSES = ['Starter', 'Main', 'Snack', 'Side', 'Dessert', 'Drink'];
+  const COURSES = S.COURSES;
 
   /* ================= tables & seats ================= */
   let selTable = null, curFloor = null;
@@ -168,14 +172,14 @@
         <div class="panel card"><div class="rowlist">${groups.map(g => {
           const its = items.filter(i => i.course === g); if (!its.length) return '';
           return `<div class="group-title">${esc(g)}</div>` + its.map(i => `<div class="rowitem ${i.id === selItem ? 'sel' : ''} ${i.available === false ? 'off' : ''}" data-id="${i.id}">
-            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small><small>${Array.isArray(i.allergens) ? (i.allergens.length ? 'Allergens: ' + esc(S.allergenNames(i.allergens).join(', ')) : 'No common allergens') : 'Allergens not filled in'}</small></span><span class="p">${S.money(i.price)}</span></div>`).join('');
+            <span><b>${esc(i.name)}</b><small>${esc(MODELS[i.model] || i.model)}${i.available === false ? ' · hidden' : ''}</small><small>${Array.isArray(i.allergens) ? (i.allergens.length ? 'Allergens: ' + esc(S.allergenNames(i.allergens).join(', ')) : 'No common allergens') : 'Allergens not filled in'}</small></span><span class="p">${S.money(i.price)}${i.unit ? `<small>per ${esc(i.unit)}</small>` : ''}</span></div>`).join('');
         }).join('') || '<p class="empty">No dishes yet.</p>'}</div></div>
         <div class="panel card" id="itemForm"></div>
       </div>`;
     el.querySelector('#mc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { menuCuisine = b.dataset.c; selItem = null; A.go('menu'); } });
     el.querySelectorAll('.rowitem').forEach(r => r.addEventListener('click', () => { selItem = r.dataset.id; A.go('menu'); }));
     $('#addItem').addEventListener('click', () => {
-      const it = { id: (menuCuisine === 'western' ? 'w' : 'l') + S.uid('').toLowerCase(), cuisine: menuCuisine, course: 'Main', name: 'New dish', price: 10, model: 'cloche', desc: '', available: true };
+      const it = { id: (menuCuisine === 'western' ? 'w' : 'l') + S.uid('').toLowerCase(), cuisine: menuCuisine, course: 'Main dish', name: 'New dish', price: 10, model: 'cloche', desc: '', available: true };
       d.menu.push(it); selItem = it.id; A.save('Dish added'); A.go('menu');
     });
     itemForm();
@@ -189,6 +193,7 @@
       <div class="grid2">
         <label class="fld full">Name<input id="iname" value="${esc(i.name)}" maxlength="50"></label>
         <label class="fld">Price (RM)<input id="iprice" type="number" min="0" step="0.5" value="${i.price}"></label>
+        <label class="fld">Price is for (leave empty for one portion)<input id="iunit" value="${esc(i.unit)}" maxlength="20" placeholder="100 g"></label>
         <label class="fld">Course<select id="icourse">${COURSES.map(c => `<option ${c === i.course ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
         <label class="fld">Cuisine<select id="icuisine"><option value="western" ${i.cuisine === 'western' ? 'selected' : ''}>Western</option><option value="local" ${i.cuisine === 'local' ? 'selected' : ''}>Local</option></select></label>
         <label class="fld">3D model<select id="imodel">${Object.entries(MODELS).map(([k, v]) => `<option value="${k}" ${k === i.model ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -207,6 +212,7 @@
       const al = [...$('#iall').querySelectorAll('input:checked')].map(x => x.value).filter(Boolean);
       if (al.length || $('#inone').checked) i.allergens = al; else delete i.allergens;
       i.name = $('#iname').value.trim() || i.name; i.price = Math.max(0, +$('#iprice').value || 0);
+      if ($('#iunit').value.trim()) i.unit = $('#iunit').value.trim(); else delete i.unit;
       i.course = $('#icourse').value; i.cuisine = $('#icuisine').value; i.desc = $('#idesc').value.trim();
       if (i.model !== $('#imodel').value) { i.model = $('#imodel').value; delete i.opts; }
       i.available = $('#iavail').checked;
@@ -276,8 +282,19 @@
           <label class="fld">Name<input id="sname" value="${esc(s.name)}" maxlength="40"></label>
           <label class="fld">Phone<input id="sphone" value="${esc(s.phone)}" maxlength="30"></label>
           <label class="fld full">Address<input id="saddr" value="${esc(s.address)}" maxlength="120"></label>
-          <label class="fld">Opening hours<input id="shours" value="${esc(s.openHours)}" maxlength="60"></label>
+          <label class="fld full">Directions<input id="sdir" value="${esc(s.directions)}" maxlength="160"></label>
+          <label class="fld full">Place to show on Google Maps<input id="smap" value="${esc(s.mapPlace)}" maxlength="120" placeholder="${esc(s.address)}"></label>
+          <label class="fld">Email<input id="smail" type="email" value="${esc(s.email)}" maxlength="80"></label>
           <label class="fld">Tagline<input id="stag" value="${esc(s.tagline)}" maxlength="80"></label>
+        </div>
+      </div>
+      <div class="panel card">
+        <h3>Opening hours</h3>
+        <div class="grid2">
+          <div class="fld full">Open on<div class="checks" id="sdays">${[1, 2, 3, 4, 5, 6, 0].map(n => `<label><input type="checkbox" value="${n}" ${(s.openDays || []).includes(n) ? 'checked' : ''}>${S.DAYS[n]}</label>`).join('')}</div>
+            <small class="note">Customers cannot book on a day that is not ticked.</small></div>
+          <label class="fld">Opens<input id="sopen" type="time" value="${esc(s.openTime)}"></label>
+          <label class="fld">Closes<input id="sclose" type="time" value="${esc(s.closeTime)}"></label>
         </div>
       </div>
       <div class="panel card">
@@ -298,9 +315,12 @@
     $('#ssave').addEventListener('click', () => {
       const slots = $('#sslots').value.split(',').map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, '0'));
       if (!slots.length) { A.toast('Add at least one time slot, like 19:00'); return; }
+      const days = [...$('#sdays').querySelectorAll('input:checked')].map(x => +x.value);
+      if (!days.length) { A.toast('Tick at least one opening day'); return; }
       Object.assign(s, {
         name: $('#sname').value.trim() || s.name, phone: $('#sphone').value.trim(), address: $('#saddr').value.trim(),
-        openHours: $('#shours').value.trim(), tagline: $('#stag').value.trim(), timeSlots: slots,
+        email: $('#smail').value.trim(), directions: $('#sdir').value.trim(), mapPlace: $('#smap').value.trim(), openDays: days, openTime: $('#sopen').value || s.openTime, closeTime: $('#sclose').value || s.closeTime,
+        tagline: $('#stag').value.trim(), timeSlots: slots,
         serviceCharge: Math.max(0, +$('#ssvc').value || 0), sst: Math.max(0, +$('#ssst').value || 0),
         refundDays: Math.max(0, Math.min(365, Math.round(+$('#sref').value || 0)))
       });

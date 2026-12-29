@@ -245,7 +245,7 @@
   R.surface = function (key, o) {
     return R.tex(key, o.size || 256, o.size || 256, (g, w, h) => {
       g.fillStyle = o.base; g.fillRect(0, 0, w, h);
-      if (o.dark) { g.save(); g.globalAlpha = o.darkAmt || 0.5; R.noiseOver(g, w, h, 'multiply', 1, o.scale); g.restore(); }
+      if (o.dark) R.noiseOver(g, w, h, 'multiply', o.darkAmt || 0.5, o.scale);
       if (o.tint) { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = o.tint; g.globalAlpha = 0.5; g.fillRect(0, 0, w, h); g.restore(); }
       if (o.light) R.noiseOver(g, w, h, 'screen', o.lightAmt || 0.25, o.scale);
       (o.dots || []).forEach((d, i) => R.specks(g, w, h, d[0], d[1], d[2], 31 + i * 7, d[3]));
@@ -313,7 +313,11 @@
 
   /* ---------------- materials ---------------- */
   const PHYS_ONLY = ['clearcoat', 'clearcoatRoughness', 'sheen', 'sheenColor', 'sheenRoughness', 'transmission', 'thickness', 'ior'];
-  function lighten(s) { if (!R.Q.bump) { delete s.bumpMap; delete s.bumpScale; } return s; }
+  // bumpScale is written in millimetres here; three.js wants metres
+  function lighten(s) {
+    if (!R.Q.bump) { delete s.bumpMap; delete s.bumpScale; } else if (s.bumpMap) s.bumpScale = (s.bumpScale == null ? 1 : s.bumpScale) * 0.001;
+    return s;
+  }
   R.std = o => new T.MeshStandardMaterial(lighten(Object.assign({ envMap: R.env, envMapIntensity: 0.9 }, o)));
   // clearcoat / sheen only on strong GPUs; smooth mode keeps the glossy look with a cheaper material
   R.phys = o => {

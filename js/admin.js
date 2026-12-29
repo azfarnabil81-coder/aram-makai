@@ -84,7 +84,7 @@
     const pending = d.reservations.filter(r => r.status === 'pending').length;
     const due = d.reservations.filter(r => r.refund && r.refund.status === 'due');
     el.innerHTML = `
-      <div class="page-head"><div><h1>Good evening</h1><p>${A.fmtDate(today)} · ${esc(d.settings.openHours)}</p></div>
+      <div class="page-head"><div><h1>Good evening</h1><p>${A.fmtDate(today)} · ${esc(S.isOpenOn(today) ? 'Open ' + S.clock(d.settings.openTime) + ' to ' + S.clock(d.settings.closeTime) : 'Closed today')}</p></div>
         <div class="toolbar"><button class="btn" onclick="AMAdmin.go('res')">All reservations</button></div></div>
       <div class="stats">
         <div class="panel stat"><small>Bookings today</small><b>${todays.length}</b></div>

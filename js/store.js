@@ -14,6 +14,9 @@
     gluten: 'Gluten', dairy: 'Dairy', egg: 'Egg', fish: 'Fish', shellfish: 'Shellfish',
     peanut: 'Peanut', nuts: 'Tree nuts', soy: 'Soy', sesame: 'Sesame'
   };
+  /* the order courses appear in: a 3-course meal, then drinks */
+  const COURSES = ['Appetizer', 'Main dish', 'Dessert', 'Water and drinks'];
+
   /* starting values, based on how each dish is usually made – the kitchen should check them */
   const DISH_ALLERGENS = {
     w1: ['gluten', 'dairy', 'egg'], w2: ['gluten', 'dairy', 'egg'], w3: ['gluten', 'dairy', 'egg'], w4: ['gluten', 'dairy', 'egg'],
@@ -22,8 +25,21 @@
     w13: ['fish', 'gluten', 'dairy', 'egg'], w14: ['dairy'],
     l1: ['gluten', 'egg', 'soy'], l2: ['gluten', 'soy'], l3: ['shellfish', 'peanut', 'egg', 'sesame'], l4: ['gluten', 'sesame'],
     l5: ['fish', 'shellfish'], l6: [], l7: ['shellfish'], l8: ['fish'], l9: ['gluten', 'dairy', 'egg'], l10: ['dairy'],
-    l11: ['egg', 'soy'], l12: ['dairy']
+    l11: ['egg', 'soy'], l12: ['dairy'],
+    w15: ['gluten', 'dairy', 'egg'], w16: [], w17: ['dairy'], w18: ['gluten', 'dairy', 'egg'], w19: ['dairy', 'egg'],
+    w20: ['dairy', 'egg'], w21: ['gluten', 'dairy', 'egg'], w22: ['gluten'], w23: ['fish', 'gluten', 'dairy', 'egg'],
+    w24: ['dairy'], w25: [], w26: [], w27: [], w28: [],
+    l13: ['fish', 'shellfish'], l14: ['fish'], l15: ['fish', 'shellfish'], l16: ['fish', 'shellfish'], l17: ['fish'], l18: [],
+    l19: ['fish', 'egg'], l20: ['shellfish', 'peanut', 'egg', 'sesame'], l21: ['dairy'], l22: ['gluten', 'dairy', 'egg'], l23: ['egg'],
+    l24: ['dairy'], l25: [], l26: [], l27: ['dairy'], l28: [], l29: []
   };
+
+  /* contact details and opening hours every new visitor sees */
+  const ADDRESS = 'Pantaran Sibu Phase 2, 96000 Sibu, Sarawak';
+  const DIRECTIONS = 'By the river at Sibu Town Square, near Sibu Central Market.', MAP_PLACE = 'Sibu Town Square Phase 2, Sibu, Sarawak';
+  const PHONE = '+60 84-000 000', EMAIL = 'hello@arammakai.example'; // placeholders until the real ones are known
+  const OPEN_DAYS = [2, 3, 4, 5, 6, 0]; // 0 = Sunday ... 6 = Saturday; closed on Monday
+  const TIME_SLOTS = ['18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
 
   /* floors, bottom to top. style: indoor = a room, rooftop = open-air deck */
   function defaultFloors() {
@@ -51,6 +67,51 @@
     ];
   }
 
+  /* the fine dining menu. unit = what the price is for, when it is not one portion */
+  function fineDiningMenu() {
+    const it = (id, course, name, price, model, desc, more) => Object.assign({ id, cuisine: id[0] === 'w' ? 'western' : 'local', course, name, price, model, desc, available: true }, more);
+    const A = 'Appetizer', M = 'Main dish', D = 'Dessert', W = 'Water and drinks', glass = o => ({ opts: o });
+    return [
+      // ---- Western ----
+      it('w15', A, 'Homemade Croissant with Nyonya Butter', 30, 'croissant', 'Flaky croissant baked in house, served warm with our Nyonya butter.'),
+      it('w18', A, 'Crispy Buttermilk Chicken Wing', 48, 'wings', 'Buttermilk-soaked wings, fried crisp, with a house dip and lemon.'),
+      it('w19', A, 'Truffle Fries', 24, 'trufflefries', 'Hand-cut fries, shaved truffle, parmesan and aioli.'),
+      it('w22', A, 'Beef Bone Marrow', 67, 'bonemarrow', 'Roasted marrow bones, sea salt, parsley salad and toast.'),
+      it('w23', A, 'Siberian Caviar', 200, 'caviar', 'Served on ice with warm blinis and sour cream.', { unit: '30 g' }),
+      it('w16', M, 'Japan A5 Miyazaki Wagyu Ribeye', 190, 'wagyu', 'Seared over charcoal and sliced, with sea salt and roasted garlic.', { unit: '100 g' }),
+      it('w17', M, 'Firewood Duck Breast', 168, 'duck', 'Cooked over firewood, crisp skin, carrot purée and cherry jus.'),
+      it('w20', D, 'Chocolate Mousse with Caramel Drizzle', 37, 'mousse', 'Dark chocolate mousse, warm caramel and chocolate curls.'),
+      it('w21', D, 'Ice Cream with Homemade Cookie', 16, 'cookieice', 'Vanilla ice cream with chocolate chip cookies from our oven.'),
+      it('w24', W, 'Roy Rogers with Ice Cream', 18, 'drink', 'Cola and grenadine, topped with vanilla ice cream and a cherry.', glass({ kind: 'royrogers' })),
+      it('w25', W, 'Sparkling Water with Lemon', 12, 'drink', 'Chilled sparkling water, fresh lemon.', glass({ kind: 'sparkling' })),
+      it('w26', W, 'Berry and Mint Mocktail', 23, 'drink', 'Mixed berries, fresh mint, lime and soda.', glass({ kind: 'berrymint' })),
+      it('w27', W, 'Pineapple Margarita', 26, 'drink', 'Pineapple and lime, shaken cold, with a salted rim.', glass({ kind: 'margarita' })),
+      it('w28', W, 'Fruit Punch and Lemonade', 20, 'drink', 'Fruit punch poured over cloudy lemonade.', glass({ kind: 'punch' })),
+
+      // ---- Local (Sarawak) ----
+      it('l13', A, 'Pais Ikan', 28, 'pais', 'Spiced fish wrapped in banana leaf and grilled.'),
+      it('l14', A, 'Kasam Ensabi', 18, 'kasam', 'Iban pickled mustard greens, stir-fried with chilli and anchovies.'),
+      it('l15', A, 'Linut', 20, 'linut', 'Melanau sago, twirled on a bamboo fork and dipped in sambal.'),
+      it('l16', A, 'Sambal Tahai', 22, 'tahai', 'Small smoked fish pounded with chilli, shallot and lime.'),
+      it('l17', M, 'Ikan Empurau Panggang', 288, 'empurau', 'Sarawak’s most prized river fish, grilled whole over charcoal.'),
+      it('l18', M, 'Labo Belatuh Inspired Smoked Beef', 88, 'smokedbeef', 'Our take on the Kelabit smoked meat dish: slow-smoked beef with lemongrass.'),
+      it('l19', M, 'Nasi Aruk with Grilled Fish', 58, 'nasiaruk', 'Sarawak Malay fried rice cooked without oil, with anchovies and grilled fish.'),
+      it('l20', M, 'Deconstructed Laksa Sarawak', 48, 'deconlaksa', 'Noodles, prawns, omelette and sambal, with the laksa broth to pour yourself.'),
+      it('l21', D, 'Gula Apong Panna Cotta', 24, 'pannacotta', 'Set cream with nipah palm sugar syrup and coconut crumble.'),
+      it('l22', D, 'Kek Lapis Sarawak Modern', 26, 'lapismodern', 'Sarawak layer cake in a new pattern, with vanilla cream.'),
+      it('l23', D, 'Tebaloi Sago Dessert', 22, 'tebaloi', 'Sago pearls in coconut milk and gula apong with crisp tebaloi.'),
+      it('l24', W, 'Gula Apong Cream Soda', 16, 'drink', 'Nipah palm sugar, soda and a cap of cream.', glass({ kind: 'creamsoda' })),
+      it('l25', W, 'Kedondong Citrus Cooler', 15, 'drink', 'Fresh kedondong juice with lime over ice.', glass({ kind: 'kedondong' })),
+      it('l26', W, 'Sarawak Pineapple Sparkler', 16, 'drink', 'Sarawak pineapple, soda and a little chilli salt.', glass({ kind: 'pineapple' })),
+      it('l27', W, 'Dabai Velvet', 18, 'drink', 'Creamy blended dabai, the black olive of Sibu.', glass({ kind: 'dabai' })),
+      it('l28', W, 'Roselle Borneo Fizz', 15, 'drink', 'Roselle flower, citrus and bubbles.', glass({ kind: 'roselle' })),
+      it('l29', W, 'Pandan Coconut Essence', 16, 'drink', 'Young coconut water, coconut milk and fresh pandan.', glass({ kind: 'pandan' }))
+    ];
+  }
+
+  /* Caesar salad opens the Western list */
+  const saladFirst = menu => menu.sort((a, b) => (b.id === 'w13') - (a.id === 'w13'));
+
   /* local date as yyyy-mm-dd: today, today + offsetDays, or the day of a timestamp */
   function today(offsetDays, from) {
     const d = from ? new Date(from) : new Date();
@@ -63,13 +124,17 @@
   /* ---------- default data ---------- */
   function defaults() {
     return {
+      rev: 2,
       settings: {
         name: 'Aram Makai',
         tagline: 'Sarawak flavours under the Sibu night lights',
-        address: 'Sibu, Sarawak, Malaysia',
-        phone: '+60 84-xxx xxx',
-        openHours: '5:00 PM – 11:30 PM, daily',
-        timeSlots: ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00'],
+        address: ADDRESS,
+        directions: DIRECTIONS, mapPlace: MAP_PLACE, // mapPlace is what Google Maps searches for
+        phone: PHONE,
+        email: EMAIL,
+        openDays: OPEN_DAYS.slice(),
+        openTime: '18:00', closeTime: '23:00',
+        timeSlots: TIME_SLOTS.slice(),
         refundDays: 14, // cancel within this many days of booking for a full refund
         deposit: 20,
         serviceCharge: 10,
@@ -95,7 +160,7 @@
       ].map(t => Object.assign({ floor: 'f1' }, t)).concat(upperTables()),
 
       /* model = which 3D model to build (see food3d.js) */
-      menu: [
+      menu: saladFirst(fineDiningMenu().concat([
         // ---- Western ----
         { id: 'w1', cuisine: 'western', course: 'Dessert', name: 'Chocolate Lava Cake', price: 18, model: 'lavacake', desc: 'Warm molten centre, vanilla ice cream, berries.', available: true },
         { id: 'w2', cuisine: 'western', course: 'Dessert', name: 'Strawberry Shortcake', price: 16, model: 'slice', opts: { sponge: '#f3d9a4', cream: '#fff6ea', top: '#e2304a' }, desc: 'Light sponge, fresh cream and strawberries.', available: true },
@@ -105,27 +170,27 @@
         { id: 'w6', cuisine: 'western', course: 'Dessert', name: 'Black Forest Cake (Whole)', price: 88, model: 'cake', opts: { body: '#3b1f17', cream: '#fff4ea', cherry: '#b0102a' }, desc: 'Whole celebration cake, serves 6–8. Order a day ahead.', available: true },
         { id: 'w7', cuisine: 'western', course: 'Dessert', name: 'French Macarons (6 pcs)', price: 22, model: 'macaron', desc: 'Pistachio, raspberry, vanilla, lemon, chocolate, lavender.', available: true },
         { id: 'w8', cuisine: 'western', course: 'Dessert', name: 'Vanilla Cupcakes (3 pcs)', price: 15, model: 'cupcake', desc: 'Buttercream swirls with sprinkles.', available: true },
-        { id: 'w9', cuisine: 'western', course: 'Main', name: 'Grilled Ribeye Steak', price: 68, model: 'steak', desc: '250g ribeye, black pepper sauce, fries, greens.', available: true },
-        { id: 'w10', cuisine: 'western', course: 'Main', name: 'Spaghetti Carbonara', price: 32, model: 'pasta', desc: 'Creamy egg yolk sauce, beef bacon, parmesan.', available: true },
-        { id: 'w11', cuisine: 'western', course: 'Main', name: 'Fish & Chips', price: 30, model: 'fishchips', desc: 'Beer-battered dory, chunky fries, tartare.', available: true },
-        { id: 'w12', cuisine: 'western', course: 'Starter', name: 'Cream of Mushroom Soup', price: 14, model: 'soup', opts: { broth: '#cdb38a' }, desc: 'Wild mushroom, truffle oil, garlic bread.', available: true },
-        { id: 'w13', cuisine: 'western', course: 'Starter', name: 'Caesar Salad', price: 20, model: 'salad', desc: 'Romaine, croutons, parmesan, Caesar dressing.', available: true },
-        { id: 'w14', cuisine: 'western', course: 'Drink', name: 'Café Latte', price: 12, model: 'coffee', desc: 'Double shot espresso with steamed milk.', available: true },
+        { id: 'w9', cuisine: 'western', course: 'Main dish', name: 'Grilled Ribeye Steak', price: 68, model: 'steak', desc: '250g ribeye, black pepper sauce, fries, greens.', available: true },
+        { id: 'w10', cuisine: 'western', course: 'Main dish', name: 'Spaghetti Carbonara', price: 32, model: 'pasta', desc: 'Creamy egg yolk sauce, beef bacon, parmesan.', available: true },
+        { id: 'w11', cuisine: 'western', course: 'Main dish', name: 'Fish & Chips', price: 30, model: 'fishchips', desc: 'Beer-battered dory, chunky fries, tartare.', available: true },
+        { id: 'w12', cuisine: 'western', course: 'Appetizer', name: 'Cream of Mushroom Soup', price: 14, model: 'soup', opts: { broth: '#cdb38a' }, desc: 'Wild mushroom, truffle oil, garlic bread.', available: true },
+        { id: 'w13', cuisine: 'western', course: 'Appetizer', name: 'Caesar Salad', price: 32, model: 'salad', desc: 'Romaine, croutons, parmesan, Caesar dressing.', available: true },
+        { id: 'w14', cuisine: 'western', course: 'Water and drinks', name: 'Café Latte', price: 12, model: 'coffee', desc: 'Double shot espresso with steamed milk.', available: true },
 
         // ---- Local (Sarawak / Sibu) ----
-        { id: 'l1', cuisine: 'local', course: 'Main', name: 'Mee Kolok', price: 9, model: 'noodles', opts: { noodle: '#e8bf55' }, desc: 'Springy dry noodles, char siu, minced meat, sawi.', available: true },
-        { id: 'l2', cuisine: 'local', course: 'Main', name: 'Kampua Mee (Sibu)', price: 8, model: 'noodles', opts: { style: 'kampua' }, desc: 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.', available: true },
-        { id: 'l3', cuisine: 'local', course: 'Main', name: 'Sarawak Laksa', price: 14, model: 'laksa', opts: { broth: '#c9662c' }, desc: 'Rich sambal laksa paste, prawns, omelette strips, lime.', available: true },
-        { id: 'l4', cuisine: 'local', course: 'Snack', name: 'Kompia (5 pcs)', price: 6, model: 'kompia', desc: 'Sibu’s Foochow sesame bread, baked in a clay oven.', available: true },
-        { id: 'l5', cuisine: 'local', course: 'Main', name: 'Dian Bian Hu', price: 10, model: 'laksa', opts: { broth: '#e8dcbf', plain: true }, desc: 'Foochow rice-flour “pot-side” noodles in seafood broth.', available: true },
-        { id: 'l6', cuisine: 'local', course: 'Main', name: 'Manok Pansoh', price: 28, model: 'bamboo', desc: 'Iban chicken cooked in bamboo with tapioca leaves.', available: true },
-        { id: 'l7', cuisine: 'local', course: 'Side', name: 'Midin Belacan', price: 15, model: 'midin', desc: 'Stir-fried Sarawak jungle fern with shrimp paste.', available: true },
-        { id: 'l8', cuisine: 'local', course: 'Starter', name: 'Umai Ikan', price: 18, model: 'umai', desc: 'Melanau raw fish salad with lime, chilli and shallots.', available: true },
+        { id: 'l1', cuisine: 'local', course: 'Main dish', name: 'Mee Kolok', price: 9, model: 'noodles', opts: { noodle: '#e8bf55' }, desc: 'Springy dry noodles, char siu, minced meat, sawi.', available: true },
+        { id: 'l2', cuisine: 'local', course: 'Main dish', name: 'Kampua Mee (Sibu)', price: 8, model: 'noodles', opts: { style: 'kampua' }, desc: 'Sibu Foochow noodles tossed in shallot oil and red char siu sauce.', available: true },
+        { id: 'l3', cuisine: 'local', course: 'Main dish', name: 'Sarawak Laksa', price: 14, model: 'laksa', opts: { broth: '#c9662c' }, desc: 'Rich sambal laksa paste, prawns, omelette strips, lime.', available: true },
+        { id: 'l4', cuisine: 'local', course: 'Appetizer', name: 'Kompia (5 pcs)', price: 6, model: 'kompia', desc: 'Sibu’s Foochow sesame bread, baked in a clay oven.', available: true },
+        { id: 'l5', cuisine: 'local', course: 'Main dish', name: 'Dian Bian Hu', price: 10, model: 'laksa', opts: { broth: '#e8dcbf', plain: true }, desc: 'Foochow rice-flour “pot-side” noodles in seafood broth.', available: true },
+        { id: 'l6', cuisine: 'local', course: 'Main dish', name: 'Manok Pansoh', price: 28, model: 'bamboo', desc: 'Iban chicken cooked in bamboo with tapioca leaves.', available: true },
+        { id: 'l7', cuisine: 'local', course: 'Appetizer', name: 'Midin Belacan', price: 15, model: 'midin', desc: 'Stir-fried Sarawak jungle fern with shrimp paste.', available: true },
+        { id: 'l8', cuisine: 'local', course: 'Appetizer', name: 'Umai Ikan', price: 18, model: 'umai', desc: 'Melanau raw fish salad with lime, chilli and shallots.', available: true },
         { id: 'l9', cuisine: 'local', course: 'Dessert', name: 'Kek Lapis Sarawak', price: 12, model: 'keklapis', desc: 'Famous colourful layered cake, two slices.', available: true },
-        { id: 'l10', cuisine: 'local', course: 'Drink', name: 'Teh C Peng Special', price: 7, model: 'tea3', desc: 'Three-layer iced tea: gula apong, evaporated milk, tea.', available: true },
-        { id: 'l11', cuisine: 'local', course: 'Main', name: 'Nasi Goreng Dabai', price: 16, model: 'friedrice', desc: 'Fried rice with Sibu’s famous dabai fruit.', available: true },
+        { id: 'l10', cuisine: 'local', course: 'Water and drinks', name: 'Teh C Peng Special', price: 7, model: 'tea3', desc: 'Three-layer iced tea: gula apong, evaporated milk, tea.', available: true },
+        { id: 'l11', cuisine: 'local', course: 'Main dish', name: 'Nasi Goreng Dabai', price: 16, model: 'friedrice', desc: 'Fried rice with Sibu’s famous dabai fruit.', available: true },
         { id: 'l12', cuisine: 'local', course: 'Dessert', name: 'Gula Apong Ice Cream', price: 8, model: 'icecream', desc: 'Nipah palm sugar ice cream, two scoops.', available: true }
-      ].map(m => Object.assign(m, { allergens: DISH_ALLERGENS[m.id] })),
+      ]).map(m => Object.assign(m, { allergens: DISH_ALLERGENS[m.id].slice() }))),
 
       sets: [
         { id: 'WA', code: 'A', cuisine: 'western', name: 'Sweet Tooth', price: 45, items: ['w2', 'w7', 'w14'], desc: 'Strawberry shortcake, macarons and a latte.' },
@@ -206,6 +271,19 @@
       changed = true;
     }
     d.tables.forEach(t => { if (!d.floors.some(f => f.id === t.floor)) { t.floor = d.floors[0].id; changed = true; } });
+    if (!(d.rev >= 2)) { // the home page and fine dining menu
+      if (st.address === 'Sibu, Sarawak, Malaysia') st.address = ADDRESS;
+      if (!st.phone || st.phone === '+60 84-xxx xxx') st.phone = PHONE;
+      if (st.email == null) st.email = EMAIL;
+      if (st.directions == null) { st.directions = DIRECTIONS; st.mapPlace = MAP_PLACE; }
+      if (!Array.isArray(st.openDays)) st.openDays = OPEN_DAYS.slice();
+      st.openTime = st.openTime || '18:00'; st.closeTime = st.closeTime || '23:00'; delete st.openHours;
+      if ((st.timeSlots || []).join() === '17:00,17:30,18:00,18:30,19:00,19:30,20:00,20:30,21:00,21:30,22:00') st.timeSlots = TIME_SLOTS.slice();
+      const now = { Starter: 'Appetizer', Snack: 'Appetizer', Side: 'Appetizer', Main: 'Main dish', Drink: 'Water and drinks' };
+      d.menu.forEach(m => { m.course = now[m.course] || m.course; if (m.id === 'w13' && m.price === 20) m.price = 32; });
+      d.menu = saladFirst(fineDiningMenu().filter(m => !d.menu.some(x => x.id === m.id)).map(m => Object.assign(m, { allergens: DISH_ALLERGENS[m.id].slice() })).concat(d.menu));
+      d.rev = 2; changed = true;
+    }
     // Kampua gets its red char siu sauce description
     const kp = d.menu.find(m => m.id === 'l2');
     if (kp && kp.desc === 'Sibu Foochow signature noodles tossed in shallot oil.') {
@@ -384,6 +462,25 @@
   /* ---------- helpers ---------- */
   function toMin(t) { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
 
+  /* ---------- opening hours ---------- */
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const isOpenOn = date => (load().settings.openDays || []).includes(new Date(date + 'T00:00').getDay());
+  /* the first open day on or after a date (yyyy-mm-dd) */
+  function nextOpenDay(date) {
+    const from = new Date(date + 'T00:00').getTime();
+    for (let i = 0; i < 7; i++) { const d = today(i, from); if (isOpenOn(d)) return d; }
+    return date;
+  }
+  function clock(t) { const m = toMin(t), h = Math.floor(m / 60); return (h % 12 || 12) + ':' + String(m % 60).padStart(2, '0') + (h % 24 < 12 ? ' AM' : ' PM'); }
+  /* "Tuesday to Sunday", "Friday and Saturday", "Every day" */
+  function openDaysText() {
+    const open = [1, 2, 3, 4, 5, 6, 0].map(d => (load().settings.openDays || []).includes(d) ? d : null), runs = [];
+    open.forEach((d, i) => { if (d == null) return; if (i && open[i - 1] != null) runs[runs.length - 1].push(d); else runs.push([d]); });
+    if (runs.length === 1 && runs[0].length === 7) return 'Every day';
+    return runs.map(r => r.length > 2 ? DAYS[r[0]] + ' to ' + DAYS[r[r.length - 1]] : r.map(d => DAYS[d]).join(' and ')).join(', ') || 'Closed';
+  }
+  const hoursText = () => { const s = load().settings; return `${openDaysText()}, ${clock(s.openTime)} to ${clock(s.closeTime)}`; };
+
   /* a table is taken if another active booking on that date is within 2 hours */
   function bookingFor(tableId, date, time, ignoreId) {
     const d = load();
@@ -419,7 +516,7 @@
     return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  window.AMStore = { load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
+  window.AMStore = { COURSES, DAYS, isOpenOn, nextOpenDay, clock, openDaysText, hoursText, load, save, reset, refresh, onChange, bookingFor, item, set, table, money, uid, totals, today, esc, toMin, floor,
     ALLERGENS, allergenNames, allergensOf, cancelInfo, cancelBooking, isPaid, diningTime,
     user, currentUser, login, logout, addUser, setPassword, checkPassword: async (u, pw) => await hashWith(u.algo, u.salt, pw) === u.hash, isStaff, userByLogin, _sha256: sha256 };
 })();

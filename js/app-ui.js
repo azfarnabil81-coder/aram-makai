@@ -4,7 +4,7 @@
 (function () {
   const S = window.AMStore, V = window.AMView, esc = S.esc;
   const $ = s => document.querySelector(s);
-  const COURSES = ['Starter', 'Main', 'Snack', 'Side', 'Dessert', 'Drink'];
+  const COURSES = S.COURSES, MEAL = COURSES.slice(0, 3); // appetizer, main dish, dessert
 
   const st = {
     date: S.today(0), time: '19:00', guests: 2,
@@ -21,11 +21,15 @@
   }
   function fmtDate(d) { try { return new Date(d + 'T00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
 
-  /* today's times that have already gone by cannot be booked */
-  function slotOpen(date, time) { return S.diningTime({ date, time }) > Date.now(); }
+  /* closed days, and today's times that have already gone by, cannot be booked */
+  function slotOpen(date, time) { return S.isOpenOn(date) && S.diningTime({ date, time }) > Date.now(); }
   function fixDate() {
-    const slots = data.settings.timeSlots || [], first = slots.some(s => slotOpen(S.today(0), s)) ? S.today(0) : S.today(1);
+    const slots = data.settings.timeSlots || [], first = slots.some(s => slotOpen(S.today(0), s)) ? S.today(0) : S.nextOpenDay(S.today(1));
     if (!st.date || st.date < first) st.date = first;
+    if (!S.isOpenOn(st.date)) {
+      const closed = S.DAYS[new Date(st.date + 'T00:00').getDay()]; st.date = S.nextOpenDay(st.date);
+      toast(`We are closed on ${closed}s. Showing ${fmtDate(st.date)} instead.`);
+    }
     $('#fDate').min = first; $('#fDate').value = st.date;
   }
 
@@ -103,7 +107,7 @@
     st.tab = tab;
     document.querySelectorAll('#menuTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#setTabs').classList.toggle('hidden', tab !== 'sets');
-    renderMenu();
+    renderMenu(); menuScroller().scrollTop = 0;
   }
 
   /* ---------- allergies ---------- */
@@ -133,8 +137,23 @@
     return `<span class="qty"><button data-dec="${kind}:${id}">−</button><b>${q}</b><button data-add="${kind}:${id}">+</button></span>`;
   }
 
+  const priceTag = i => S.money(i.price) + (i.unit ? `<small>per ${esc(i.unit)}</small>` : '');
+
+  /* the course buttons: jump to a course, and see which part of a 3-course meal is still missing */
+  function renderCourses() {
+    const chosen = c => st.cart.reduce((n, l) => n + (l.kind === 'item' && (S.item(l.id) || {}).course === c ? l.qty : 0), 0);
+    const nav = $('#courseNav'), done = MEAL.filter(chosen).length;
+    nav.classList.toggle('hidden', st.tab === 'sets');
+    nav.innerHTML = `<p>${done === 3 ? 'Your 3-course meal is complete.' : done ? `3-course meal: ${done} of 3 chosen` : 'Make it a 3-course meal: appetizer, main dish, dessert'}</p><div>` +
+      COURSES.map(c => `<button type="button" data-course="${esc(c)}" class="${chosen(c) ? 'has' : ''}">${esc(c)}${chosen(c) ? `<b>${chosen(c)}</b>` : ''}</button>`).join('') + '</div>';
+  }
+
+  /* on phones the whole panel scrolls, on bigger screens only the list */
+  const menuScroller = () => getComputedStyle($('#menuList')).overflowY === 'visible' ? $('#menuPanel') : $('#menuList');
+
   function renderMenu() {
     const list = $('#menuList');
+    renderCourses();
     if (st.tab === 'sets') {
       document.querySelectorAll('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === st.setCuisine));
       const sets = data.sets.filter(s => s.cuisine === st.setCuisine).sort((a, b) => a.code.localeCompare(b.code));
@@ -152,9 +171,9 @@
     list.innerHTML = order.map(course => {
       const its = items.filter(i => i.course === course);
       if (!its.length) return '';
-      return `<div class="course-title">${esc(course)}</div>` + its.map(i => `
+      return `<div class="course-title" data-title="${esc(course)}">${esc(course)}</div>` + its.map(i => `
         <div class="dish ${st.preview === 'item:' + i.id ? 'on' : ''} ${clash('item', i.id).length ? 'warn' : ''}" data-preview="item:${i.id}">
-          <b>${esc(i.name)}</b><span class="price">${S.money(i.price)}</span>
+          <b>${esc(i.name)}</b><span class="price">${priceTag(i)}</span>
           <p>${esc(i.desc)}</p>${allergenLine('item', i.id)}
           <div class="row"><span class="tag">Tap to see in 3D</span>${addBtn('item', i.id)}</div></div>`).join('');
     }).join('') || '<p class="empty">Nothing on this menu yet.</p>';
@@ -167,7 +186,7 @@
     if (kind === 'item') {
       const i = S.item(id); if (!i) return;
       V.showDishes([i]);
-      cap.innerHTML = `<b>${esc(i.name)}</b><span>${S.money(i.price)} · ${i.cuisine === 'western' ? 'Western' : 'Sarawak local'}</span>`;
+      cap.innerHTML = `<b>${esc(i.name)}</b><span>${S.money(i.price)}${i.unit ? ' per ' + esc(i.unit) : ''} · ${i.cuisine === 'western' ? 'Western' : 'Sarawak local'}</span>`;
     } else {
       const s = S.set(id); if (!s) return;
       V.showDishes(s.items.map(x => S.item(x)).filter(Boolean));
@@ -179,7 +198,7 @@
 
   /* ---------- cart ---------- */
   function priceOf(l) { const o = l.kind === 'set' ? S.set(l.id) : S.item(l.id); return o ? Number(o.price) : 0; }
-  function nameOf(l) { if (l.kind === 'set') { const s = S.set(l.id); return s ? `Set ${s.code} – ${s.name} (${s.cuisine === 'western' ? 'Western' : 'Local'})` : 'Set'; } const i = S.item(l.id); return i ? i.name : 'Item'; }
+  function nameOf(l) { if (l.kind === 'set') { const s = S.set(l.id); return s ? `Set ${s.code} – ${s.name} (${s.cuisine === 'western' ? 'Western' : 'Local'})` : 'Set'; } const i = S.item(l.id); return i ? i.name + (i.unit ? ` (${i.unit})` : '') : 'Item'; }
   function subtotal() { return st.cart.reduce((a, l) => a + priceOf(l) * l.qty, 0); }
 
   async function changeQty(kind, id, d) {
@@ -210,7 +229,7 @@
     const lines = st.cart.map(l => `<div class="sum-line"><span>${l.qty} × ${esc(nameOf(l))}</span><span>${S.money(priceOf(l) * l.qty)}</span></div>`).join('') || '<p class="empty">Table reservation only (no pre-order).</p>';
     $('#checkoutBody').innerHTML = `
       <h2>Confirm your reservation</h2>
-      <p class="sub">Aram Makai · ${esc(cfg.address)} · ${esc(cfg.openHours)}</p>
+      <p class="sub">Aram Makai · ${esc(cfg.address)}<br>${esc(S.hoursText())}</p>
       <div class="checkout-grid">
         <form class="form" id="coForm" autocomplete="on">
           <div class="section-label">Your details</div>
@@ -257,6 +276,7 @@
     S.refresh(); data = S.load();
     const tb = S.table(st.tableId), me = S.currentUser();
     if (!tb || tb.status === 'closed') { err.textContent = 'Sorry, this table is no longer available. Please choose another.'; return; }
+    if (!S.isOpenOn(st.date)) { err.textContent = 'Sorry, we are closed on that day. Please choose another date.'; return; }
     if (!slotOpen(st.date, st.time)) { err.textContent = 'That time has already passed. Please choose a later one.'; return; }
     if (S.bookingFor(st.tableId, st.date, st.time)) { err.textContent = 'Sorry, this table was just booked. Please choose another.'; return; }
     const sub = subtotal(), tot = S.totals(sub);
@@ -319,7 +339,9 @@
       const idx = Math.min(chapters.length - 1, Math.round(p * (chapters.length - 1)));
       [...rail.children].forEach((d, i) => d.classList.toggle('on', i === idx));
     };
-    $('#jumpReserve').addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); });
+    const toTables = smooth => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    $('#jumpReserve').addEventListener('click', e => { e.preventDefault(); toTables(true); });
+    if (location.hash === '#tables') toTables(); // links from the home page
   }
 
   /* ---------- wire everything ---------- */
@@ -331,7 +353,13 @@
     $('#allergyBtn').addEventListener('click', () => { const open = $('#allergyPick').classList.toggle('hidden') === false; $('#allergyBtn').setAttribute('aria-expanded', open); });
     $('#allergyPick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggleAllergy(b.dataset.allergen); });
     $('#menuTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
-    $('#setTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.setCuisine = b.dataset.c; renderMenu(); } });
+    $('#setTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.setCuisine = b.dataset.c; menuScroller().scrollTop = 0; renderMenu(); } });
+    $('#courseNav').addEventListener('click', e => {
+      const b = e.target.closest('button'), box = menuScroller(); if (!b) return;
+      const title = [...document.querySelectorAll('#menuList .course-title')].find(t => t.dataset.title === b.dataset.course);
+      const covered = box.id === 'menuPanel' ? $('#courseNav').offsetHeight : 0;
+      if (title) box.scrollTo({ top: box.scrollTop + title.getBoundingClientRect().top - box.getBoundingClientRect().top - covered - 8, behavior: 'smooth' });
+    });
     $('#menuList').addEventListener('click', e => {
       const add = e.target.closest('[data-add]'), dec = e.target.closest('[data-dec]');
       if (add) { const [k, id] = add.dataset.add.split(':'); changeQty(k, id, 1); if (st.preview !== k + ':' + id) preview(k + ':' + id); return; }

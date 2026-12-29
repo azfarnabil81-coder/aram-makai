@@ -382,6 +382,9 @@
       const dir = new T.Vector3(-Math.sin(yy) * Math.cos(pp), Math.sin(pp), -Math.cos(yy) * Math.cos(pp));
       camera.lookAt(e.clone().add(dir));
     }
+    // on phones the menu covers the lower half: lift the picture so the dish stays in view
+    const lifted = seated && window.innerWidth <= 700 ? 0.36 : 0;
+    if (Math.abs(viewLift - lifted) > 0.002) { viewLift += (lifted - viewLift) * 0.1; liftView(); }
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov += (fov - camera.fov) * 0.15; camera.updateProjectionMatrix(); }
 
     animateWorld(dt, time);
@@ -438,9 +441,14 @@
     lookCurve.points[KEYS.length - 1].set(sx, 0, AM.ROOM_Z + 0.8 + sz);
   }
 
+  let viewLift = 0;
+  function liftView() {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (viewLift > 0.002) camera.setViewOffset(w, h, 0, h * viewLift, w, h); else camera.clearViewOffset();
+  }
   function onResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    camera.updateProjectionMatrix(); liftView();
     renderer.setSize(window.innerWidth, window.innerHeight);
     fitOverhead();
   }

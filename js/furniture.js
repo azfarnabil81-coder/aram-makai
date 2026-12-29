@@ -32,7 +32,7 @@
     runnerTex.encoding = T.sRGBEncoding; runnerTex.anisotropy = R.Q.aniso;
     // large surfaces use the cheaper standard material (fabric weave texture keeps them realistic)
     M = {
-      wood: R.std({ map: wood, bumpMap: wood, bumpScale: 0.015, roughness: 0.38, envMapIntensity: 0.6 }),
+      wood: R.std({ map: wood, bumpMap: wood, bumpScale: 15, roughness: 0.38, envMapIntensity: 0.6 }),
       darkWood: R.std({ map: dark, roughness: 0.45, envMapIntensity: 0.6 }),
       cloth: R.std({ color: '#f3ecdf', map: white, roughness: 0.9, side: T.DoubleSide, envMapIntensity: 0.35 }),
       cushion: R.std({ color: '#8f2419', map: white, roughness: 0.88, envMapIntensity: 0.3 }),
@@ -114,12 +114,14 @@
     if (!flameTex) {
       flameTex = new T.CanvasTexture(R.canvas(8, 128, (g, w, h) => {
         const gr = g.createLinearGradient(0, h, 0, 0); // bottom (v=0) -> top
-        gr.addColorStop(0, 'rgba(70,110,255,0.55)'); gr.addColorStop(0.18, 'rgba(255,190,90,0.9)');
-        gr.addColorStop(0.45, 'rgba(255,236,170,1)'); gr.addColorStop(0.8, 'rgba(255,150,50,0.8)'); gr.addColorStop(1, 'rgba(255,110,30,0)');
+        gr.addColorStop(0, 'rgba(70,110,235,0.7)'); gr.addColorStop(0.14, 'rgba(255,138,28,0.95)');
+        gr.addColorStop(0.45, 'rgba(255,190,66,1)'); gr.addColorStop(0.8, 'rgba(255,132,22,0.95)'); gr.addColorStop(1, 'rgba(236,74,10,0.15)');
         g.fillStyle = gr; g.fillRect(0, 0, w, h);
       }));
+      flameTex.encoding = T.sRGBEncoding;
     }
-    return new T.MeshBasicMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+    // normal blending: an additive flame cannot be seen against a white tablecloth
+    return new T.MeshBasicMaterial({ map: flameTex, transparent: true, depthWrite: false, toneMapped: false });
   }
 
   function candle() {
@@ -132,7 +134,7 @@
     add(g.hurricane, m.glass);
     const flame = new T.Group(); flame.position.y = 0.09;
     const fo = new T.Mesh(g.flame, flameMat()); flame.add(fo);
-    const fc = new T.Mesh(g.flameCore, new T.MeshBasicMaterial({ color: 0xfff8e0, transparent: true, opacity: 0.9, depthWrite: false })); fc.position.y = 0.004; flame.add(fc);
+    const fc = new T.Mesh(g.flameCore, new T.MeshBasicMaterial({ color: 0xfff3b8, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); fc.position.y = 0.004; flame.add(fc);
     const glow = AM.glowSprite(0xffa040, 0.26, 0.6); glow.position.y = 0.014; flame.add(glow);
     c.add(flame);
     const sh = R.contactShadow(0.2, 0.2, 0.35); sh.position.y = 0.001; st.add(sh);

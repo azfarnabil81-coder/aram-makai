@@ -3,184 +3,150 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aram Makai · Sibu, Sarawak – Reserve a Table</title>
-  <meta name="description" content="Aram Makai – a Sarawak restaurant in Sibu. Walk down the night street in 3D, pick your table and pre-order Western cakes or local favourites like Mee Kolok.">
+  <title>Aram Makai · Fine dining in Sibu, Sarawak</title>
+  <meta name="description" content="Aram Makai is a fine dining restaurant in Sibu, Sarawak. Three-course Sarawak and Western dinners, Tuesday to Sunday. See the menu, meet the team and reserve your table in 3D.">
+  <meta name="theme-color" content="#07080d">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/home.css?v=9">
   <link rel="icon" type="image/webp" href="assets/logo.webp">
+  <link rel="preload" as="image" href="assets/home/street.webp">
 </head>
 <body>
-  <!-- loader -->
-  <div id="loader"><div class="loader-inner"><img class="loader-logo" src="assets/logo.webp" alt="Aram Makai logo"><div class="loader-flame"></div><p>Lighting the street lamps…</p></div></div>
+  <a class="skip" href="#about">Skip to the page</a>
 
-  <canvas id="scene" tabindex="0" aria-label="3D view of the street and restaurant"></canvas>
-
-  <header class="topbar">
+  <header class="top" id="top">
     <a class="brand" href="index.html">
-      <span class="brand-mark logo" role="img" aria-label="Aram Makai logo"></span>
-      <span><span class="brand-name" data-name>Aram Makai</span><span class="brand-sub">Sibu · Sarawak</span></span>
+      <span class="badge" role="img" aria-label="Aram Makai logo"></span>
+      <span data-name>Aram Makai</span>
     </a>
-    <button class="pill nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="topnav">More</button>
-    <nav class="topnav" id="topnav">
-      <button class="pill" id="gfxBtn" type="button">Graphics</button>
-      <button class="pill" id="navReviews" type="button">Reviews</button>
-      <button class="pill" id="navBookings" type="button">My bookings</button>
-      <a class="pill" href="#" id="jumpReserve">Reserve a table</a>
-      <button class="pill" id="navAccount" type="button">Log in</button>
+    <button class="more" id="more" type="button" aria-expanded="false" aria-controls="nav">More</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#about">About us</a>
+      <a href="#team">Our team</a>
+      <a href="#menu">Menu</a>
+      <a href="#visit">Visit us</a>
+      <a href="reserve.html#bookings">My bookings</a>
     </nav>
+    <a class="btn gold" href="reserve.html#tables">Reserve a table</a>
   </header>
 
-  <!-- scroll story: the camera follows as you scroll -->
-  <main id="story">
-    <section class="chapter">
-      <div class="copy">
-        <p class="eyebrow">Sibu · Sarawak · Malaysia</p>
-        <h1 data-name>Aram Makai</h1>
-        <p class="lead">“Aram makai” – come, let’s eat. Take a slow walk down a warm Sibu night street, under the pole lamps, toward a table that’s waiting for you.</p>
+  <main>
+    <!-- the street outside the restaurant, taken from the 3D view -->
+    <section class="hero">
+      <img class="hero-img" src="assets/home/street.webp" width="1920" height="1080" alt="Night street in Sibu with pole lamps, leading to the lit front of Aram Makai">
+      <div class="hero-text">
+        <h1>Come, let’s eat.</h1>
+        <p>That is what “aram makai” means. We serve three-course Sarawak and Western dinners in an old shophouse in Sibu.</p>
+        <div class="hero-act">
+          <a class="btn gold" href="reserve.html#tables">Reserve a table</a>
+          <a class="btn" href="reserve.html">Walk there in 3D</a>
+        </div>
+        <p class="today" id="today"></p>
       </div>
     </section>
-    <section class="chapter right">
-      <div class="copy">
-        <p class="eyebrow">The street</p>
-        <h2>Lamplight, kopi and the smell of kampua</h2>
-        <p class="lead">Old shophouses, string lights and red lanterns. Keep scrolling – we’re heading to the place with the golden sign.</p>
+
+    <section class="about" id="about">
+      <div class="wrap about-grid">
+        <div>
+          <h2>About us</h2>
+          <p class="big">“Aram makai” is Iban for “come, let’s eat”. It is what you hear in a Sarawak home when the food is ready and there is room for one more.</p>
+          <p>Our restaurant started with that invitation. We took the dishes many of us grew up with, such as linut, kasam ensabi and nasi aruk, and asked how they would taste with the time and care of a fine dining kitchen. The recipes stay close to home. The plating, the produce and the service are what we work on.</p>
+          <p>Beside them is a Western menu, from A5 Miyazaki wagyu to duck breast cooked over firewood, so everyone at the table finds something to love. Every dinner can be built as three courses: an appetizer, a main dish and a dessert.</p>
+          <p id="floorsText"></p>
+        </div>
+        <figure>
+          <img src="assets/home/table.webp" width="1600" height="900" loading="lazy" alt="A candlelit table with linut, grilled empurau, panna cotta and a roselle drink">
+          <figcaption>Linut, ikan empurau panggang, gula apong panna cotta and a roselle fizz, seen from your seat in the 3D restaurant.</figcaption>
+        </figure>
       </div>
     </section>
-    <section class="chapter">
-      <div class="copy">
-        <p class="eyebrow">Two kitchens</p>
-        <h2>Sarawak classics &amp; Western cakes</h2>
-        <p class="lead">Mee kolok, Sarawak laksa, kompia and manok pansoh – or lava cakes, shortcake and a whole Black Forest. Sets A to D for both.</p>
+
+    <!-- portraits on the restaurant wall -->
+    <section class="team" id="team">
+      <div class="wrap">
+        <h2>Our team</h2>
+        <ul class="frames">
+          <li class="ceo">
+            <div class="frame"><img src="assets/team/amirul-irfan.webp" width="534" height="610" loading="lazy" alt="Portrait of Amirul Irfan"></div>
+            <p class="plate"><b>Amirul Irfan</b><span>Chief Executive Officer (CEO)</span></p>
+          </li>
+          <li class="star">
+            <div class="frame"><img src="assets/team/muhammad-idzairy.webp" width="413" height="472" loading="lazy" alt="Portrait of Muhammad Idzairy, smiling"></div>
+            <p class="plate"><b>Muhammad Idzairy</b><span>Staff of the month</span></p>
+          </li>
+          <li>
+            <div class="frame"><img src="assets/team/hazim-ramlee.webp" width="409" height="467" loading="lazy" alt="Portrait of Hazim Ramlee"></div>
+            <p class="plate"><b>Hazim Ramlee</b><span>Team member</span></p>
+          </li>
+          <li>
+            <div class="frame"><img src="assets/team/azfar-nabil.webp" width="413" height="472" loading="lazy" alt="Portrait of Azfar Nabil"></div>
+            <p class="plate"><b>Azfar Nabil</b><span>Team member</span></p>
+          </li>
+        </ul>
       </div>
     </section>
-    <section class="chapter right">
-      <div class="copy">
-        <p class="eyebrow">Step inside</p>
-        <h2>Pua kumbu on the walls, a candle on every table</h2>
-        <p class="lead">Mind the door. The dining room is just through here.</p>
+
+    <section class="menu" id="menu">
+      <div class="wrap">
+        <div class="menu-head">
+          <div>
+            <h2>The menu</h2>
+            <p>Choose one appetizer, one main dish and one dessert for a 3-course meal, then add something to drink. You can also order any dish on its own.</p>
+          </div>
+          <div class="switch" id="cuisine" role="group" aria-label="Kitchen">
+            <button type="button" data-c="local" aria-pressed="true">Sarawak</button>
+            <button type="button" data-c="western" aria-pressed="false">Western</button>
+          </div>
+        </div>
+        <div id="courses" aria-live="polite"></div>
+        <noscript><p>Please turn on JavaScript to see the menu.</p></noscript>
+        <div class="menu-foot">
+          <p>Prices are in Malaysian ringgit<span id="charges"></span>. Allergies? Each dish lists what it contains when you choose your table.</p>
+          <a class="btn gold" href="reserve.html#tables">Reserve and choose your meal</a>
+        </div>
       </div>
     </section>
-    <section class="chapter center">
-      <div class="copy">
-        <p class="eyebrow">Choose your seat</p>
-        <h2>Pick a table</h2>
-        <p class="lead">Click a glowing table below, or choose from the list.</p>
+
+    <section class="visit" id="visit">
+      <div class="wrap visit-grid">
+        <div class="map">
+          <iframe id="map" title="Map to Aram Makai" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <div class="visit-info">
+          <h2>Visit us</h2>
+          <h3>Location</h3>
+          <address id="address"></address>
+          <p id="directions"></p>
+          <p><a id="mapLink" target="_blank" rel="noopener">Open in Google Maps</a></p>
+          <h3>Opening hours</h3>
+          <table class="hours" id="hours"></table>
+          <p id="lastTable"></p>
+          <h3>Contact</h3>
+          <p>Phone: <a id="phone"></a><br>Email: <a id="email"></a></p>
+        </div>
       </div>
     </section>
   </main>
 
-  <div class="scroll-cue"><span>Scroll to walk</span><span class="line"></span></div>
-  <div class="rail" id="rail"></div>
-
-  <!-- table picker -->
-  <aside id="picker" class="panel" aria-label="Choose a table">
-    <h3>Choose a table</h3>
-    <p class="sub" id="pickerSub">Loading…</p>
-    <div class="fields">
-      <label>Date<input type="date" id="fDate"></label>
-      <label>Time<select id="fTime"></select></label>
-      <label class="full">Party size<select id="fGuests"></select></label>
+  <footer class="foot">
+    <div class="wrap foot-grid">
+      <a class="brand" href="#top"><span class="badge" role="img" aria-label="Aram Makai logo"></span><span data-name>Aram Makai</span></a>
+      <nav aria-label="Footer">
+        <a href="reserve.html#tables">Reserve a table</a>
+        <a href="reserve.html#bookings">My bookings</a>
+        <a href="reserve.html#reviews">Reviews</a>
+        <a href="admin.html">Staff login</a>
+      </nav>
     </div>
-    <div class="tabs small" id="floorTabs" role="group" aria-label="Floor"></div>
-    <div class="legend"><span><i class="dot free"></i>Free</span><span><i class="dot taken"></i>Booked</span><span><i class="dot small"></i>Too small</span><span><i class="dot closed"></i>Closed</span></div>
-    <div class="table-list" id="tableList"></div>
-  </aside>
-  <div id="tip" class="tooltip3d hidden"></div>
-
-  <!-- seated view -->
-  <div id="seatedUI">
-    <div class="seat-top interactive">
-      <div class="panel seat-badge"><b id="seatName">Table</b><small id="seatMeta"></small></div>
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="btnBack">Choose another table</button>
-        <button class="btn" id="btnClearDish">Clear table</button>
-      </div>
+    <div class="wrap declaration">
+      <p>© 2026 Aram Makai</p>
+      <p>This fictional restaurant website is developed to fulfill the requirements of group assignment for subject IMD318</p>
     </div>
+  </footer>
 
-    <div class="panel dish-caption hide" id="dishCaption"></div>
-    <div class="look-hint" id="lookHint">Drag to look around · scroll to zoom</div>
-
-    <section id="menuPanel" class="panel interactive" aria-label="Menu">
-      <div class="menu-head"><h3>Menu</h3><span class="sub" style="margin:0">Tap a dish to see it on your table</span></div>
-      <div class="tabs" id="menuTabs">
-        <button data-tab="western" class="on">Western</button>
-        <button data-tab="local">Local</button>
-        <button data-tab="sets">Sets A–D</button>
-      </div>
-      <div class="tabs small hidden" id="setTabs">
-        <button data-c="western" class="on">Western sets</button>
-        <button data-c="local">Local sets</button>
-      </div>
-      <div class="allergy-bar">
-        <button type="button" id="allergyBtn" aria-expanded="false" aria-controls="allergyPick"></button>
-        <div class="chips hidden" id="allergyPick" role="group" aria-label="My allergies"></div>
-      </div>
-      <div class="menu-list" id="menuList"></div>
-    </section>
-
-    <div id="cartBar" class="panel interactive">
-      <div class="sum" id="cartSum"></div>
-      <button class="btn gold" id="btnCheckout">Reserve &amp; checkout</button>
-    </div>
-  </div>
-
-  <!-- checkout / purchase page -->
-  <div id="checkout" class="modal hidden" role="dialog" aria-modal="true" aria-label="Checkout">
-    <div class="modal-card panel">
-      <button class="modal-close" id="checkoutClose" aria-label="Close">×</button>
-      <div id="checkoutBody"></div>
-    </div>
-  </div>
-
-  <!-- login, bookings and reviews (filled in by js/app-account.js) -->
-  <dialog id="dialog" class="sheet panel" aria-labelledby="dialogTitle"><button class="modal-close" data-close aria-label="Close">×</button><div id="dialogBody"></div></dialog>
-  <dialog id="askDialog" class="sheet panel small"><div id="askBody"></div></dialog>
-
-  <div id="toast" role="status"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script src="js/store.js?v=8"></script>
-  <script src="js/realism.js?v=8"></script>
-  <script src="js/scene-street.js?v=8"></script>
-  <script src="js/scene-restaurant.js?v=8"></script>
-  <script src="js/furniture.js?v=8"></script>
-  <script src="js/scene-floors.js?v=8"></script>
-  <script src="js/food3d.js?v=8"></script>
-  <script src="js/food-western.js?v=8"></script>
-  <script src="js/food-local.js?v=8"></script>
-  <script src="js/app-scene.js?v=8"></script>
-  <script src="js/app-ui.js?v=8"></script>
-  <script src="js/app-account.js?v=8"></script>
-  <script>
-    (function () {
-      if (!window.THREE) {
-        document.querySelector('#loader p').textContent = 'Could not load the 3D engine – please check your internet connection.';
-        return;
-      }
-      // make sure the web fonts are loaded before they are painted onto 3D signs
-      const fontsReady = document.fonts
-        ? Promise.race([
-            Promise.all(['700 100px "Cormorant Garamond"', 'italic 600 30px "Cormorant Garamond"', '700 40px "DM Sans"', '500 20px "DM Sans"'].map(f => document.fonts.load(f))).catch(() => {}),
-            new Promise(r => setTimeout(r, 3000))
-          ])
-        : Promise.resolve();
-      // logo for the 3D restaurant sign (skipped when opened as a local file: browsers block it there)
-      const logoReady = new Promise(res => {
-        if (location.protocol === 'file:') return res(null);
-        const img = new Image();
-        img.onload = () => res(img); img.onerror = () => res(null);
-        img.src = 'assets/logo.webp';
-        setTimeout(() => res(null), 3000);
-      });
-      Promise.all([fontsReady, logoReady]).then(([, logo]) => {
-        AM3D.logoImg = logo;
-        AMView.init(document.getElementById('scene'), AMStore.load());
-        AMView.bootUI();
-        setTimeout(() => document.getElementById('loader').classList.add('done'), 400);
-      });
-    })();
-  </script>
+  <script src="js/store.js?v=9"></script>
+  <script src="js/home.js?v=9"></script>
 </body>
 </html>

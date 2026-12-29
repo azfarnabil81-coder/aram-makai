@@ -118,7 +118,7 @@
   };
   F.board = function (parent, w, d) {
     const wood = R.woodTex('#9a6233', 'board');
-    const m = R.mat('board', () => R.std({ map: wood, bumpMap: wood, bumpScale: 0.02, roughness: 0.55 }));
+    const m = R.mat('board', () => R.std({ map: wood, bumpMap: wood, bumpScale: 20, roughness: 0.55 }));
     F.mesh(parent, R.roundedBox(w, 0.018, d, 0.03, 0.005), m).receiveShadow = true;
     F.mesh(parent, R.roundedBox(0.08, 0.018, 0.045, 0.02, 0.005), m, [w / 2 + 0.03, 0, 0]);
     return 0.018;

@@ -130,7 +130,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .rowitem.off { opacity: .5; }
 .rowitem b { font-size: 14px; }
 .rowitem small { color: var(--muted); font-size: 12px; display: block; }
-.rowitem .p { color: var(--gold-2); font-weight: 600; font-size: 13px; }
+.rowitem .p { color: var(--gold-2); font-weight: 600; font-size: 13px; text-align: right; }
+.rowitem .p small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
 .group-title { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin: 14px 2px 6px; }
 .sets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .set-card { padding: 18px; }

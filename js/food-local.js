@@ -45,6 +45,12 @@
   }
   function smallDish(g, pos, r) { const d = new T.Group(); d.position.set(...pos); g.add(d); F.bowl(d, r || 0.032, 0.016); return d; }
 
+  function bananaMat() {
+    const bTex = R.tex('banana', 128, 512, (c, w, h) => { c.fillStyle = '#2d6a26'; c.fillRect(0, 0, w, h); R.noiseOver(c, w, h, 'multiply', 0.25, 1); c.fillStyle = 'rgba(200,230,140,0.7)'; c.fillRect(w / 2 - 3, 0, 6, h); for (let yy = 0; yy < h; yy += 5) { c.fillStyle = 'rgba(10,40,10,0.25)'; c.fillRect(0, yy, w, 1); } });
+    return R.mat('bananaM', () => R.phys({ map: bTex, roughness: 0.3, clearcoat: 0.8, side: T.DoubleSide }));
+  }
+  Object.assign(F, { noodleNest, springOnion, shallots, limeHalf, smallDish, prawn, bananaMat }); // also used by the fine dining dishes
+
   /* ---------- Mee Kolok / Kampua ---------- */
   F.noodles = function (g, o) {
     // Kampua (Sibu): thin noodles tossed in red char siu sauce, served on a plate.
@@ -155,8 +161,7 @@
   F.bamboo = function (g) {
     const y = F.board(g, 0.34, 0.21);
     const bl = R.leafGeo(0.32, 0.17, 0.06, 0.0012, 18); bl.translate(0, 0, -0.16);
-    const bTex = R.tex('banana', 128, 512, (c, w, h) => { c.fillStyle = '#2d6a26'; c.fillRect(0, 0, w, h); R.noiseOver(c, w, h, 'multiply', 0.25, 1); c.fillStyle = 'rgba(200,230,140,0.7)'; c.fillRect(w / 2 - 3, 0, 6, h); for (let yy = 0; yy < h; yy += 5) { c.fillStyle = 'rgba(10,40,10,0.25)'; c.fillRect(0, yy, w, 1); } });
-    mesh(g, bl, R.mat('bananaM', () => R.phys({ map: bTex, roughness: 0.3, clearcoat: 0.8, side: T.DoubleSide })), [0, y + 0.002, 0], [0, Math.PI / 2, 0]);
+    mesh(g, bl, bananaMat(), [0, y + 0.002, 0], [0, Math.PI / 2, 0]);
     const bambooTex = R.tex('bambooT', 512, 256, (c, w, h) => {
       c.fillStyle = '#62802c'; c.fillRect(0, 0, w, h);
       for (let x = 0; x < w; x += 3) { c.fillStyle = `rgba(${R.rand() > 0.5 ? '240,250,190' : '30,50,10'},${0.05 + R.rand() * 0.12})`; c.fillRect(0, x % h, w, 1); }
