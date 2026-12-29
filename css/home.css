@@ -87,6 +87,7 @@ figcaption { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--i
 .frame img { width: 100%; aspect-ratio: 7 / 8; object-fit: cover; object-position: 50% 30%; border: 12px solid #f3ead8; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25) inset; }
 .star .frame { background: linear-gradient(135deg, #f0c877, #a87425 42%, #ffe3a1 54%, #96631a); }
 .star .frame::before { border-color: #6d1b18; }
+.sticker { position: absolute; width: 56%; right: -5%; bottom: -8%; transform: rotate(-11.5deg); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .45)); pointer-events: none; }
 .plate { position: relative; z-index: 1; width: fit-content; max-width: 100%; margin: 34px auto 0; padding: 10px 26px 11px; text-align: center; color: #2a1606; background: radial-gradient(circle at 11px 50%, #6b4412 0 1px, #f7e2ae 1.6px 3px, transparent 3.6px), radial-gradient(circle at calc(100% - 11px) 50%, #6b4412 0 1px, #f7e2ae 1.6px 3px, transparent 3.6px), linear-gradient(170deg, #f6dc9f, #d3a24b 60%, #e9c47a); border-radius: 3px; box-shadow: 0 3px 8px rgba(0, 0, 0, .45), 0 0 0 1px rgba(90, 50, 10, .6) inset; }
 .plate b { display: block; font-family: var(--serif); font-size: 23px; line-height: 1.15; font-weight: 700; }
 .plate span { font-size: 15px; line-height: 1.35; display: block; font-weight: 500; }

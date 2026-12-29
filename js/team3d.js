@@ -16,6 +16,24 @@
   }));
   let view = null, visible = false, running = false, last = 0;
 
+  /* ---------- the big sticker for the staff of the month, drawn once and used by both versions ---------- */
+  function drawSticker() {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), S = c.width = c.height = 512; c.className = 'sticker'; c.setAttribute('aria-hidden', 'true');
+    g.translate(S / 2, S / 2); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const seal = (r, dip, fill) => { g.beginPath(); for (let i = 0; i < 720; i++) { const a = i / 360 * Math.PI, q = r - dip * (1 - Math.abs(Math.sin(a * 9))); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = fill; g.fill(); };
+    const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+    const word = (t, y, wide) => { g.font = '700 100px "DM Sans", sans-serif'; g.font = `700 ${100 * wide / g.measureText(t).width}px "DM Sans", sans-serif`; g.fillText(t, 0, y); };
+    seal(254, 20, '#fffdf6'); // the white edge of a cut-out sticker
+    seal(232, 19, '#086236');
+    g.beginPath(); g.arc(0, 0, 196, 0, 7); g.lineWidth = 5; g.strokeStyle = '#ffc93f'; g.stroke();
+    g.fillStyle = '#ffc93f'; star(0, -138, 34); star(-66, -122, 21); star(66, -122, 21);
+    g.fillStyle = '#fffdf6'; word('STAFF', -42, 318); word('MONTH', 92, 318);
+    g.fillStyle = '#ffc93f'; g.font = 'italic 600 66px "Cormorant Garamond", serif'; g.fillText('of the', 0, 24);
+    return c;
+  }
+  const best = cards.find(c => c.kind === 'star');
+  const stickerReady = !best ? null : Promise.all(['700 100px "DM Sans"', 'italic 600 66px "Cormorant Garamond"'].map(x => document.fonts.load(x))).catch(() => {}).then(() => { best.sticker = drawSticker(); best.box.append(best.sticker); });
+
   /* ---------- movement: every frame is on three small springs ---------- */
   function step(now) {
     const dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
@@ -57,6 +75,7 @@
     try {
       if (!window.THREE) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
       await Promise.all(cards.map(c => { c.img.loading = 'eager'; return c.img.decode(); }));
+      await stickerReady;
       cards.forEach(c => { c.box.style.transform = ''; }); // measure the frames hanging straight
       view = build(window.THREE);
       list.classList.add('is-3d'); view.draw(); wake();
@@ -95,7 +114,6 @@
       for (const x of [0, w / 2, w]) { petal(x - 5, h * 0.96, -0.95, h * 0.6, 13); petal(x + 5, h * 0.96, 0.95, h * 0.6, 13); petal(x - 3, h * 0.98, -0.48, h * 0.8, 15); petal(x + 3, h * 0.98, 0.48, h * 0.8, 15); petal(x, h, 0, h * 0.94, 17); }
     };
     const walnut = new T.MeshPhysicalMaterial({ map: tex(512, 128, grain('#4a2513', '#a5683a'), true), roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.24, envMapIntensity: 0.85 });
-    const ebony = new T.MeshPhysicalMaterial({ map: tex(512, 128, grain('#2b130b', '#7c4323'), true), roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.2, envMapIntensity: 0.9 });
     const gold = new T.MeshStandardMaterial({ color: C('#e2ad4c'), metalness: 1, roughness: 0.3, envMapIntensity: 1.25 });
     const carved = new T.MeshStandardMaterial({ color: C('#dfa645'), metalness: 1, roughness: 0.36, envMapIntensity: 1.3, bumpMap: tex(256, 128, leaf), bumpScale: 3.2 });
     const mat = new T.MeshStandardMaterial({ color: C('#f3ead6'), roughness: 0.95, envMapIntensity: 0.35 }), core = new T.MeshStandardMaterial({ color: C('#ffffff'), roughness: 0.9 });
@@ -125,10 +143,11 @@
     const curve = (pts, n) => new T.SplineCurve(pts.map(p => new T.Vector2(p[0], p[1]))).getPoints(n || 16).map(p => [p.x, p.y]);
     const add = (g, geo, m, shadow) => { const o = new T.Mesh(geo, m); o.castShadow = shadow !== false; o.receiveShadow = true; g.add(o); return o; };
 
+    let stickerMat = null; const stickerMap = c => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
     function makeFrame(c, w, h) {
-      const g = new T.Group(), star = c.kind === 'star', ceo = c.kind === 'ceo', M = w * (star ? 0.155 : 0.135), D = M * 0.95, wood = ceo ? ebony : walnut;
-      const face = star ? carved : wood, tile = star ? [M * 1.5, M * 0.74, true] : [w * 1.1, M * 1.6];
-      add(g, moulding(w, h, [[0, 0], [0, D * 0.5]], [w, M]), star ? gold : wood);                                                     // outer side
+      const g = new T.Group(), star = c.kind === 'star', M = w * (star ? 0.155 : 0.135), D = M * 0.95;
+      const face = star ? carved : walnut, tile = star ? [M * 1.5, M * 0.74, true] : [w * 1.1, M * 1.6];
+      add(g, moulding(w, h, [[0, 0], [0, D * 0.5]], [w, M]), star ? gold : walnut);                                                     // outer side
       add(g, moulding(w, h, curve([[0, D * 0.5], [M * 0.03, D * 0.6], [M * 0.1, D * 0.66], [M * 0.16, D * 0.6]], 10), [w, M]), gold);  // thin outer rim
       add(g, moulding(w, h, curve([[M * 0.16, D * 0.6], [M * 0.24, D * 0.9], [M * 0.36, D], [M * 0.52, D * 0.86], [M * 0.68, D * 0.56], [M * 0.78, D * 0.46]], 26), tile), face); // the big curve
       add(g, moulding(w, h, [[M * 0.78, D * 0.46], [M * 0.98, D * 0.4]], [w, M]), gold);
@@ -136,8 +155,8 @@
       const r = M * 0.07, u = M * 0.87, bead = new T.SphereGeometry(r, 12, 8), spots = [];
       for (const [len, side] of [[w - 2 * u, 0], [h - 2 * u, 1]]) { const n = Math.round(len / (r * 2.15)); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const t = -len / 2 + len * i / n * 1 + (e > 0 ? 0 : len / n); spots.push(side ? [e * (w / 2 - u), -t] : [t, e * (h / 2 - u)]); } }
       const beads = new T.InstancedMesh(bead, gold, spots.length), m4 = new T.Matrix4(); spots.forEach((p, i) => beads.setMatrixAt(i, m4.makeTranslation(p[0], p[1], D * 0.47))); beads.castShadow = beads.receiveShadow = true; g.add(beads);
-      if (star || ceo) { // carved shells on the corners
-        const petal = new T.SphereGeometry(1, 14, 10), n = star ? 7 : 5, shells = new T.InstancedMesh(petal, gold, 4 * (n + 1)), o = new T.Object3D(), size = M * (star ? 0.36 : 0.25); let k = 0;
+      if (star) { // carved shells on the corners
+        const petal = new T.SphereGeometry(1, 14, 10), n = 7, shells = new T.InstancedMesh(petal, gold, 4 * (n + 1)), o = new T.Object3D(), size = M * 0.36; let k = 0;
         for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
           const cx = sx * (w / 2 - M * 0.5), cy = sy * (h / 2 - M * 0.5), base = Math.atan2(sy, sx);
           for (let i = 0; i < n; i++) { const a = base + (i / (n - 1) - 0.5) * 2.5, l = size * (1 - Math.abs(i / (n - 1) - 0.5) * 0.45); o.position.set(cx + Math.cos(a) * l * 0.8, cy + Math.sin(a) * l * 0.8, D * 0.9); o.rotation.set(0, 0, a); o.scale.set(l, size * 0.2, size * 0.34); o.updateMatrix(); shells.setMatrixAt(k++, o.matrix); }
@@ -154,6 +173,13 @@
       const pic = new T.Mesh(new T.PlaneGeometry(pw + 1, ph + 1), new T.MeshBasicMaterial({ map: photo, toneMapped: false })); pic.position.z = z - cut; g.add(pic);
       const shade = new T.Mesh(pic.geometry, new T.ShadowMaterial({ opacity: 0.3 })); shade.position.z = z - cut + 0.4; shade.receiveShadow = true; g.add(shade);
       const pane = new T.Mesh(new T.PlaneGeometry(w - M * 1.9, h - M * 1.9), glass); pane.position.z = D * 0.3; pane.renderOrder = 2; g.add(pane);
+      if (c.sticker) { // stuck over the bottom corner, away from the face, with one edge peeling up a little
+        const size = w * 0.56, geo = new T.PlaneGeometry(size, size, 24, 24), at = geo.attributes.position;
+        for (let i = 0; i < at.count; i++) { const lift = Math.max(0, (at.getX(i) * 0.75 - at.getY(i) * 0.66) / size * 2 - 0.3); at.setZ(i, lift * lift * size * 0.3); }
+        geo.computeVertexNormals();
+        const o = add(g, geo, stickerMat || (stickerMat = new T.MeshLambertMaterial({ map: stickerMap(c.sticker), alphaTest: 0.5, transparent: true })));
+        o.position.set(w * 0.27, -h * 0.345, D * 1.3); o.rotation.z = 0.2; o.renderOrder = 3;
+      }
       return g;
     }
 
