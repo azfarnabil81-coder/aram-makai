@@ -64,7 +64,7 @@ bookings and reviews exist only on the device where they were made. Payment opti
 | `js/furniture.js` | draped tables, rattan chairs, place settings, candles, pendant lamps |
 | `js/home.js`, `css/home.css` | home page |
 | `js/team3d.js` | the 3D picture frames on the home page |
-| `js/photos.js`, `assets/dishes/` | real dish photos with photographer and licence, listed on `credits.html` |
+| `js/photos.js`, `assets/dishes/` | real dish photos with photographer and licence, listed on `credits.html`. Dishes are square, drinks are tall, and `<id>-lg.webp` is the big photo that opens each course on the home page (list `LEADS` in `js/home.js`) |
 | `css/dialogs.css` | the login, bookings and review pop-ups, shared by the home page and the 3D page |
 | `js/food3d.js` | tableware, food textures, garnishes, `buildFood()` |
 | `js/food-western.js` | cakes, steak, pasta, fish & chips, soup, salad, latte |
